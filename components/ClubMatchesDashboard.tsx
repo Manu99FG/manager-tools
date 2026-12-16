@@ -14,6 +14,7 @@ type Props = {
 };
 
 function resultFor(match: ClubMatchItem, teamCode: string) {
+  if (match.doubleNoShow) return "D";
   if (match.homeScore == null || match.awayScore == null) return null;
   const home = match.homeTeamCode === teamCode;
   const gf = home ? match.homeScore : match.awayScore;
@@ -183,7 +184,7 @@ function CompactMatch({ match, teamCode }: { match: ClubMatchItem; teamCode: str
 
 function MatchesTable({ teamCode, matches }: { teamCode: string; matches: ClubMatchItem[] }) {
   if (!matches.length) return <p className="club-matches-v42-empty">No hay partidos que coincidan con los filtros seleccionados.</p>;
-  return <div className="club-matches-v42-table-wrap"><table><thead><tr><th>Fecha</th><th>Competición</th><th>Jornada / Ronda</th><th>Local</th><th>Resultado</th><th>Visitante</th><th>Estado</th><th>Ver</th></tr></thead><tbody>{matches.map((m) => <tr key={m.id}><td>{formatDate(m.date, true)}</td><td>{m.competitionName}</td><td>{roundLabel(m)}</td><td><TeamCell code={m.homeTeamCode}/></td><td className="club-matches-v42-score">{m.status === "PLAYED" ? `${m.homeScore ?? 0} - ${m.awayScore ?? 0}` : formatTime(m.date)}</td><td><TeamCell code={m.awayTeamCode}/></td><td><span className={`club-matches-v42-status is-${m.status === "PLAYED" ? "played" : "next"}`}>{m.status === "PLAYED" ? "Jugado" : "Próximo"}</span></td><td><Link className="club-matches-v42-open" href={`/partidos/${m.id}`}>▣</Link></td></tr>)}</tbody></table></div>;
+  return <div className="club-matches-v42-table-wrap"><table><thead><tr><th>Fecha</th><th>Competición</th><th>Jornada / Ronda</th><th>Local</th><th>Resultado</th><th>Visitante</th><th>Estado</th><th>Ver</th></tr></thead><tbody>{matches.map((m) => <tr key={m.id}><td>{formatDate(m.date, true)}</td><td>{m.competitionName}</td><td>{roundLabel(m)}</td><td><TeamCell code={m.homeTeamCode}/></td><td className="club-matches-v42-score">{m.status === "PLAYED" ? `${m.homeScore ?? 0} - ${m.awayScore ?? 0}` : formatTime(m.date)}</td><td><TeamCell code={m.awayTeamCode}/></td><td><span className={`club-matches-v42-status is-${m.status === "PLAYED" ? "played" : "next"}`}>{m.doubleNoShow ? "Doble NP" : m.status === "PLAYED" ? "Jugado" : "Próximo"}</span></td><td><Link className="club-matches-v42-open" href={`/partidos/${m.id}`}>▣</Link></td></tr>)}</tbody></table></div>;
 }
 
 function TeamCell({ code }: { code: string }) {

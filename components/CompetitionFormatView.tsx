@@ -1,3 +1,4 @@
+import { leyendasDisplayLabel } from "@/lib/leyendas-display-order";
 import Image from 'next/image';
 import Link from 'next/link';
 import type { CompetitionType } from '@/lib/competition-types';
@@ -9,6 +10,7 @@ type Round = { id: string; number: number; name: string };
 type Match = {
   id: string; roundId: string | null; homeTeamCode: string; awayTeamCode: string;
   homeScore: number | null; awayScore: number | null; status: string;
+  leyendasDisplayNumber?:number; leyendasOfficialNumber?:number|null;
 };
 
 export function FormatMark({ type }: { type: CompetitionType }) {
@@ -76,6 +78,7 @@ function orderKnockoutMatches(round: Round, rounds: Round[], matches: Match[]): 
     const played=match.status==='PLAYED'&&match.homeScore!==null&&match.awayScore!==null;
     const status=match.status==='CANCELLED'?'Cancelado':match.status==='POSTPONED'?'Aplazado':played?'Resultado final':'Pendiente';
     return <Link className="competition-tie" href={`/partidos/${match.id}`}>
+      {match.leyendasDisplayNumber && <strong className="leyendas-octavos-label">{leyendasDisplayLabel(match.leyendasDisplayNumber,match.leyendasOfficialNumber)}</strong>}
       <span className="competition-tie-status">{status}</span>
       {[[match.homeTeamCode,match.homeScore],[match.awayTeamCode,match.awayScore]].map(([code,score],i)=><span className="competition-tie-team" key={`${code}-${i}`}><Image src={getClubLogo(String(code))} alt="" width={24} height={24}/><span>{getClubName(String(code))}</span><b>{played?score:'—'}</b></span>)}
     </Link>;

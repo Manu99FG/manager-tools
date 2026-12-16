@@ -22,6 +22,7 @@ export type ClubMatchItem = {
   homeScore: number | null;
   awayScore: number | null;
   status: string;
+  doubleNoShow?: boolean;
   scheduledAt: string | null;
   playedAt: string | null;
   date: string | null;
@@ -119,7 +120,7 @@ export async function getClubMatches(teamCodeInput: string, seasonIdInput?: stri
       .in("competition_id", ids),
     supabase
       .from("matches")
-      .select("id,competition_id,round_id,home_team_code,away_team_code,home_score,away_score,status,scheduled_at,played_at,created_at")
+      .select("id,competition_id,round_id,home_team_code,away_team_code,home_score,away_score,home_no_show,away_no_show,status,scheduled_at,played_at,created_at")
       .in("competition_id", ids)
       .or(`home_team_code.eq.${teamCode},away_team_code.eq.${teamCode}`),
   ]);
@@ -141,6 +142,7 @@ export async function getClubMatches(teamCodeInput: string, seasonIdInput?: stri
       homeScore: row.home_score == null ? null : n(row.home_score),
       awayScore: row.away_score == null ? null : n(row.away_score),
       status: String(row.status),
+      doubleNoShow: Boolean(row.home_no_show && row.away_no_show),
       scheduledAt: row.scheduled_at ? String(row.scheduled_at) : null,
       playedAt: row.played_at ? String(row.played_at) : null,
       date: matchDate(row) ? String(matchDate(row)) : null,
@@ -162,6 +164,7 @@ export async function getClubMatches(teamCodeInput: string, seasonIdInput?: stri
     goalsFor += gf;
     goalsAgainst += ga;
     const competition = competitionById.get(match.competitionId);
+    if (match.doubleNoShow) { lost++; continue; }
     if (gf > ga) { won += 1; points += competition?.pointsWin ?? 3; }
     else if (gf === ga) { drawn += 1; points += competition?.pointsDraw ?? 1; }
     else { lost += 1; points += competition?.pointsLoss ?? 0; }

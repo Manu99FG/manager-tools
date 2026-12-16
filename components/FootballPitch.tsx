@@ -432,7 +432,7 @@ export default function FootballPitch({
                   text-center
                   text-[11px]
                   font-bold
-                  text-[var(--mt-text)]
+                  text-white
                   drop-shadow-md
                 "
                 title={player.name}
@@ -460,7 +460,7 @@ export default function FootballPitch({
         max-w-[620px]
         rounded-xl
         border-2
-        border-[var(--mt-line)]
+        border-white/80
         bg-green-700
         shadow-xl
       "
@@ -488,41 +488,6 @@ export default function FootballPitch({
           "
         />
 
-        {/* FRANJAS DEL CÉSPED */}
-
-        <div
-          className="
-            absolute
-            left-0
-            top-0
-            h-full
-            w-1/6
-            bg-[var(--mt-surface)]
-          "
-        />
-
-        <div
-          className="
-            absolute
-            left-1/3
-            top-0
-            h-full
-            w-1/6
-            bg-[var(--mt-surface)]
-          "
-        />
-
-        <div
-          className="
-            absolute
-            left-2/3
-            top-0
-            h-full
-            w-1/6
-            bg-[var(--mt-surface)]
-          "
-        />
-
         {/* LÍNEA CENTRAL */}
 
         <div
@@ -532,7 +497,7 @@ export default function FootballPitch({
             right-0
             top-1/2
             border-t-2
-            border-[var(--mt-line)]
+            border-white/80
           "
         />
 
@@ -549,7 +514,7 @@ export default function FootballPitch({
             -translate-y-1/2
             rounded-full
             border-2
-            border-[var(--mt-line)]
+            border-white/80
           "
         />
 
@@ -565,7 +530,7 @@ export default function FootballPitch({
             -translate-x-1/2
             -translate-y-1/2
             rounded-full
-            bg-[var(--mt-surface)]
+            bg-white
           "
         />
 
@@ -584,7 +549,7 @@ export default function FootballPitch({
             border-b-2
             border-l-2
             border-r-2
-            border-[var(--mt-line)]
+            border-white/80
           "
         />
 
@@ -601,7 +566,7 @@ export default function FootballPitch({
             border-b-2
             border-l-2
             border-r-2
-            border-[var(--mt-line)]
+            border-white/80
           "
         />
 
@@ -616,7 +581,7 @@ export default function FootballPitch({
             w-1.5
             -translate-x-1/2
             rounded-full
-            bg-[var(--mt-surface)]
+            bg-white
           "
         />
 
@@ -635,7 +600,7 @@ export default function FootballPitch({
             border-l-2
             border-r-2
             border-t-2
-            border-[var(--mt-line)]
+            border-white/80
           "
         />
 
@@ -652,7 +617,7 @@ export default function FootballPitch({
             border-l-2
             border-r-2
             border-t-2
-            border-[var(--mt-line)]
+            border-white/80
           "
         />
 
@@ -667,7 +632,7 @@ export default function FootballPitch({
             w-1.5
             -translate-x-1/2
             rounded-full
-            bg-[var(--mt-surface)]
+            bg-white
           "
         />
       </div>

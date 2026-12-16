@@ -1,3 +1,4 @@
+import { getLeyendasState, isLeyendasName, type LeyendasSyncState } from "@/lib/leyendas-sync";
 import {
   notFound,
   redirect,
@@ -49,8 +50,20 @@ export default async function AdminCompetitionPage({
     notFound();
   }
 
+  let leyendasState: LeyendasSyncState | null = null;
+  let leyendasStateError: string | undefined;
+  if (isLeyendasName(data.competition.name)) {
+    try { leyendasState = await getLeyendasState(id); }
+    catch (e) {
+      leyendasStateError = "No se pudo consultar la clasificación R21. Comprueba que se ha instalado la nueva migración SQL.";
+      console.error(e);
+    }
+  }
+
   return (
     <CompetitionMatchAdmin
+      leyendasState={leyendasState}
+      leyendasStateError={leyendasStateError}
       data={
         data
       }

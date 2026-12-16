@@ -317,7 +317,7 @@ export default function CompetitionAdvancedSettingsAdmin({
               </div>
             </div>
             <div className="v3121-fallback-note">
-              <strong>NP = derrota administrativa 0-3.</strong> El marcador oficial nunca cambia, aunque el .stt tenga otro resultado. Las estadísticas del .stt se conservan íntegramente.
+              <strong>NP = derrota administrativa 0-3. Doble NP = 0-0, 0 puntos y 1 NP para cada equipo.</strong> El marcador oficial nunca cambia, aunque el .stt tenga otro resultado. Las estadísticas del .stt se conservan íntegramente.
             </div>
           </section>
 

@@ -1,0 +1,7 @@
+REVISIÓN 25 — Césped del campo de alineaciones
+
+Base: revisión 24.
+- Césped verde uniforme, sin franjas del color del tema de la web.
+- Líneas y puntos del campo blancos y nombres de jugadores blancos para mantener la legibilidad.
+- Se conserva el resto de la revisión 24, incluido el bloqueo del envío de alineaciones.
+- No requiere cambios SQL.

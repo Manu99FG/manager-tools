@@ -1,0 +1,58 @@
+ESMS MANAGER - REVISIÓN 20
+Base: MANAGER_TOOLS_INTEGRADO_REVISION_19.zip, conservada sin regenerar calendarios.
+
+CORRECCIÓN COPA DE LEYENDAS
+- 8 clases A-H, 4 clubes cada una, 6 jornadas ida/vuelta (96 partidos).
+- Solo al completar los 96 marcadores oficiales se asignan los dos mejores
+  de cada clase, con el mismo algoritmo de clasificación que la web:
+  puntos, menos NP, enfrentamientos directos, diferencia de goles, goles a favor.
+- Eliminatorias de la R19: octavos, cuartos, semifinales y final a un partido.
+  Cada vencedor ocupa su plaza original de forma independiente de las demás
+  eliminatorias; no se depende del orden de filas ni de la fecha de creación.
+- Sincronización después de guardar un resultado, importar STT y marcar/
+  desmarcar NP. El marcador oficial de la BD (incluido NP) es el que cuenta.
+- Desempates: si el marcador es igualado, seleccione el vencedor oficial en
+  Administración > Competiciones > Copa de Leyendas > Partidos. Se registra
+  aparte del marcador y de las estadísticas; no se presume quién ganó.
+- La sincronización de resultados anteriores no vuelve a importar los STT.
+- Si los resultados de una ronda anterior cambian, se actualizan las plazas
+  pendientes. Si el cruce posterior ya tiene datos o identidad ambigua,
+  se muestra un error: no se reasignan sus clubes ni otros cruces de ese lote.
+  Un resultado ya guardado no se revierte automáticamente: revisar el conflicto.
+- La importación STT de Leyendas ahora guarda marcador y estadísticas en una
+  misma transacción; otras competiciones mantienen su flujo original.
+- La final muestra el campeón en el resultado de sincronización, sin cerrar
+  automáticamente la competición ni inscribir clubes en otras competiciones.
+- Los partidos cancelados sin marcador jugado no clasifican automáticamente.
+
+INSTALACIÓN Y SINCRONIZACIÓN
+1. Verificar el proyecto Supabase de prueba: confirmar su referencia y URL con
+   las variables del despliegue de prueba de ESMS Manager (no compartir secretos).
+   Comprobar que existen matches, competition_rounds, competitions,
+   competition_teams, match_player_stats y las columnas stage y NP de R19.
+   Hacer copia de seguridad antes de cualquier intervención.
+2. En SQL Editor DEL PROYECTO DE PRUEBA, ejecutar solo:
+   sql/32-revision-20-copa-leyendas.sql. Es una migración aditiva en transacción;
+   no ejecuta actualizaciones de partidos ni sincroniza datos al instalarse.
+   No ejecutar el antiguo 18-reset-calendario-copa-leyendas-ida-vuelta.sql:
+   elimina el calendario y no es necesario para la R20.
+3. Desplegar la revisión completa en un entorno de prueba de Vercel conectado a
+   ese Supabase (comprobar variables, no usar automáticamente las de producción).
+4. Entrar como administrador > Competiciones > Copa de Leyendas > Gestionar
+   competición y pulsar «Sincronizar cruces». Seleccionar la edición correcta
+   de la temporada. Revisar aviso, partidos, fechas y estadísticas.
+5. Validar un resultado manual, una importación STT y la progresión hasta la
+   final. Solo tras verificar destino y copia de seguridad repetir los pasos
+   en producción si se autoriza explícitamente.
+6. Si una competición tiene formato distinto de la R19, un calendario
+   incompleto o plazas antiguas no identificables sin ambigüedad, la
+   sincronización se detiene sin alterar el calendario. No regenerarlo.
+
+PRUEBAS REALIZADAS
+Node 24: node --test tests/leyendas-r20.test.mjs
+8 pruebas de lógica, con 111 partidos, verifican avance histórico, orden de
+cruces, fechas e IDs, empate/desempate, correcciones e incidencias.
+Comprobación de sintaxis de 11 módulos TS sin JSX.
+No se ejecutó el SQL contra una base real ni se verificó el build completo:
+las dependencias npm no estaban disponibles en la caché del entorno.
+No se ha cambiado GitHub, Vercel ni Supabase de producción.

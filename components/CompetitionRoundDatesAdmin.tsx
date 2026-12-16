@@ -41,6 +41,38 @@ export default function CompetitionRoundDatesAdmin({ competitionId, rounds }: { 
     const draft = drafts[round.id];
     return Boolean(draft && (draft.startsAt !== (round.starts_at ?? "") || draft.endsAt !== (round.ends_at ?? "")));
   };
+  // Calendario oficial compartido de la fase final continental 2026/27.
+  const continentalCalendar = [
+    { stage: "QUARTERFINAL", leg: "ida", date: "2026-11-25" },
+    { stage: "QUARTERFINAL", leg: "vuelta", date: "2026-12-09" },
+    { stage: "SEMIFINAL", leg: "ida", date: "2026-12-23" },
+    { stage: "SEMIFINAL", leg: "vuelta", date: "2027-01-06" },
+    { stage: "FINAL", leg: "", date: "2027-01-20" },
+  ];
+  const normalize = (value: string) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const calendarMatches = ordered.map((round) => {
+    const name = normalize(round.name);
+    const stage = (round.stage ?? "").toUpperCase();
+    const leg = name.includes("vuelta") ? "vuelta" : name.includes("ida") ? "ida" : "";
+    const entry = continentalCalendar.find((item) =>
+      (stage === item.stage || (item.stage === "QUARTERFINAL" && name.includes("cuartos")) ||
+       (item.stage === "SEMIFINAL" && name.includes("semifinal")) ||
+       (item.stage === "FINAL" && name === "final")) && item.leg === leg
+    );
+    return { round, date: entry?.date ?? null };
+  });
+  const hasContinentalCalendar = calendarMatches.filter((item) => item.date).length === 5;
+  const applyContinentalCalendar = () => {
+    setDrafts((previous) => {
+      const next = { ...previous };
+      for (const { round, date } of calendarMatches) {
+        if (date) next[round.id] = { startsAt: date, endsAt: date };
+      }
+      return next;
+    });
+    setFeedback({});
+    setGlobalFeedback("Calendario aplicado al formulario. Pulsa «Guardar cambios» para confirmarlo en Supabase.");
+  };
   const pending = ordered.filter(changed);
   const update = (id: string, field: keyof Draft, value: string) => {
     setDrafts((previous) => ({ ...previous, [id]: { ...previous[id], [field]: value } }));
@@ -87,6 +119,10 @@ export default function CompetitionRoundDatesAdmin({ competitionId, rounds }: { 
     <section className="manage-comp-card" style={{ marginTop: 20 }}>
       <div className="manage-comp-section-head"><div><span>Calendario</span><h2>Fechas de las rondas</h2></div></div>
       <p>Modifica las fechas sin regenerar partidos ni alterar resultados. Deja ambos campos vacíos para quitar las fechas. Las fechas de los partidos individuales no se modifican.</p>
+      {hasContinentalCalendar ? <div style={{ marginTop: 12, display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+        <button type="button" disabled={saving} onClick={applyContinentalCalendar}>Aplicar calendario europeo 2026/27</button>
+        <small>25/11 · 09/12 · 23/12 · 06/01 · 20/01</small>
+      </div> : null}
       {rounds.length === 0 ? <p>No hay rondas creadas.</p> : <>
         <div style={{ display: "grid", gap: 12, marginTop: 16 }}>
           {ordered.map((round, index) => {

@@ -385,7 +385,7 @@ export default function MatchDetail({
               text-[var(--mt-muted)]
             "
           >
-            {match.status ===
+            {match.home_no_show && match.away_no_show ? "Doble NP · 0 puntos para ambos" : match.status ===
             "PLAYED"
               ? "Finalizado"
               : match.status}

@@ -1,3 +1,4 @@
+import { syncLeyendasAfterMatch } from "@/lib/leyendas-sync";
 import { NextResponse } from "next/server";
 
 import { isAdminSession } from "@/lib/admin-auth";
@@ -190,6 +191,7 @@ export async function POST(request: Request) {
 
     if (
       noShowTeamCode &&
+      noShowTeamCode !== "__BOTH__" &&
       noShowTeamCode !== current.home_team_code &&
       noShowTeamCode !== current.away_team_code
     ) {
@@ -203,9 +205,9 @@ export async function POST(request: Request) {
     }
 
     const homeNoShow =
-      noShowTeamCode === current.home_team_code;
+      noShowTeamCode === "__BOTH__" || noShowTeamCode === current.home_team_code;
     const awayNoShow =
-      noShowTeamCode === current.away_team_code;
+      noShowTeamCode === "__BOTH__" || noShowTeamCode === current.away_team_code;
 
     const { data: updatedRaw, error: updateError } =
       await supabase
@@ -216,6 +218,8 @@ export async function POST(request: Request) {
           updated_at: new Date().toISOString(),
         })
         .eq("id", matchId)
+        .eq("home_team_code", current.home_team_code)
+        .eq("away_team_code", current.away_team_code)
         .select(
           "id,home_team_code,away_team_code,home_score,away_score,home_no_show,away_no_show,stt_home_score,stt_away_score,status"
         )
@@ -227,6 +231,7 @@ export async function POST(request: Request) {
 
     return NextResponse.json({
       ok: true,
+      ...(await syncLeyendasAfterMatch(matchId)),
       match: {
         id: updated.id,
         homeTeamCode: updated.home_team_code,

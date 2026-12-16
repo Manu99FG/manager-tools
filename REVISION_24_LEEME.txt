@@ -1,0 +1,8 @@
+REVISIÓN 24 — Retirada del envío de alineaciones
+
+Base: revisión 23.
+- Se retira el formulario de envío oficial y el botón «Enviar alineación».
+- La ruta de envío devuelve HTTP 410 y no escribe en Dropbox.
+- Se conservan el creador, el comprobador, la importación local y la descarga de archivos.
+- Se conservan las herramientas de administración y el resto de módulos.
+- No requiere cambios SQL ni modificaciones en Supabase.

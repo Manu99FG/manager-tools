@@ -185,6 +185,8 @@ export default async function CompetitionPage({ params, searchParams }: PageProp
         scheduledAt: match.scheduled_at,
         playedAt: match.played_at,
         createdAt: match.created_at,
+        leyendasDisplayNumber: match.leyendas_display_number,
+        leyendasOfficialNumber: match.leyendas_official_number,
       }))}
       disciplineByMatch={disciplineByMatch}
       standingZones={standingZones}

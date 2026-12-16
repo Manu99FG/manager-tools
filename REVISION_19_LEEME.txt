@@ -1,0 +1,9 @@
+ESMS Manager - Revision 19
+Calendario continental 2026/27 para Champions League, Conference League e Intertoto.
+En Administracion > Competiciones > Gestionar partidos > Fechas de las rondas,
+seleccionar «Aplicar calendario europeo 2026/27» y «Guardar cambios».
+Cuartos ida: 2026-11-25; cuartos vuelta: 2026-12-09;
+semifinales ida: 2026-12-23; semifinales vuelta: 2027-01-06;
+final: 2027-01-20.
+Solo modifica competition_rounds.starts_at/ends_at; no cambia fechas individuales
+competition_matches.scheduled_at ni genera partidos. No se han ejecutado cambios en Supabase.

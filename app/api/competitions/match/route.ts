@@ -1,3 +1,4 @@
+import { syncLeyendasAfterMatch } from "@/lib/leyendas-sync";
 import {
   NextResponse,
 } from "next/server";
@@ -76,6 +77,8 @@ export async function POST(
         homeScore?: unknown;
         awayScore?: unknown;
         noShowTeamCode?: unknown;
+        expectedHomeTeamCode?: unknown;
+        expectedAwayTeamCode?: unknown;
       };
 
     const matchId =
@@ -84,7 +87,7 @@ export async function POST(
         ? body.matchId.trim()
         : "";
 
-    const status =
+    let status =
       typeof body.status ===
       "string"
         ? body.status
@@ -127,7 +130,7 @@ export async function POST(
 
     const { data: currentRaw, error: currentError } = await supabase
       .from("matches")
-      .select("id,home_team_code,away_team_code")
+      .select("id,home_team_code,away_team_code,played_at")
       .eq("id", matchId)
       .maybeSingle();
 
@@ -136,6 +139,7 @@ export async function POST(
       id: string;
       home_team_code: string;
       away_team_code: string;
+      played_at: string | null;
     } | null;
 
     if (!current) {
@@ -145,8 +149,14 @@ export async function POST(
       );
     }
 
+    if ((typeof body.expectedHomeTeamCode === "string" && body.expectedHomeTeamCode !== current.home_team_code) ||
+        (typeof body.expectedAwayTeamCode === "string" && body.expectedAwayTeamCode !== current.away_team_code)) {
+      return NextResponse.json({error: "Los equipos del cruce cambiaron. Recarga la página."}, {status: 409});
+    }
+
     if (
       noShowTeamCode &&
+      noShowTeamCode !== "__BOTH__" &&
       noShowTeamCode !== current.home_team_code &&
       noShowTeamCode !== current.away_team_code
     ) {
@@ -155,6 +165,8 @@ export async function POST(
         { status: 400 }
       );
     }
+
+    if (noShowTeamCode === "__BOTH__") status = "PLAYED";
 
     if (
       status === "PLAYED" &&
@@ -168,22 +180,22 @@ export async function POST(
     }
 
     // Con NO PRESENTADO se permite guardar el partido sin marcador manual.
-    // La base de datos aplica SIEMPRE el resultado administrativo 3-0 / 0-3.
+    // La base de datos aplica el resultado administrativo, incluido el doble NP.
     // Si existe o se importa un .stt, su marcador bruto y sus estadísticas se
     // conservan por separado, pero nunca sustituyen el resultado oficial del NP.
     const playedHomeScore =
       status === "PLAYED"
-        ? (homeScore ?? (noShowTeamCode ? 0 : null))
+        ? homeScore
         : null;
     const playedAwayScore =
       status === "PLAYED"
-        ? (awayScore ?? (noShowTeamCode ? 0 : null))
+        ? awayScore
         : null;
 
-    const homeNoShow = noShowTeamCode === current.home_team_code;
-    const awayNoShow = noShowTeamCode === current.away_team_code;
+    const homeNoShow = noShowTeamCode === "__BOTH__" || noShowTeamCode === current.home_team_code;
+    const awayNoShow = noShowTeamCode === "__BOTH__" || noShowTeamCode === current.away_team_code;
 
-    const { error } = await supabase
+    const { data: saved, error } = await supabase
       .from("matches")
       .update({
         status,
@@ -191,16 +203,21 @@ export async function POST(
         away_score: playedAwayScore,
         home_no_show: homeNoShow,
         away_no_show: awayNoShow,
-        played_at: status === "PLAYED" ? new Date().toISOString() : null,
+        played_at: status === "PLAYED" ? (current.played_at ?? new Date().toISOString()) : null,
       })
-      .eq("id", matchId);
+      .eq("id", matchId)
+      .eq("home_team_code", current.home_team_code)
+      .eq("away_team_code", current.away_team_code)
+      .select("id").maybeSingle();
 
+    if (!error && !saved) return NextResponse.json({error: "Los equipos del cruce cambiaron. Recarga la página."}, {status: 409});
     if (error) {
       throw error;
     }
 
     return NextResponse.json({
       ok: true,
+      ...(await syncLeyendasAfterMatch(matchId)),
     });
   } catch (
     error

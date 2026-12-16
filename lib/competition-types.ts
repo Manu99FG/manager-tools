@@ -82,6 +82,12 @@ export type CompetitionMatch = {
   scheduled_at: string | null;
   played_at: string | null;
   esms_source: string | null;
+  leyendas_winner_team_code?: string | null;
+  leyendas_home_slot?: string | null;
+  leyendas_away_slot?: string | null;
+  // Metadatos de presentación, no columnas nuevas en Supabase.
+  leyendas_display_number?: number;
+  leyendas_official_number?: number | null;
 
   home_no_show: boolean;
   away_no_show: boolean;

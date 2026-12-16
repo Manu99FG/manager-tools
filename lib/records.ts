@@ -224,6 +224,7 @@ function buildEdition(
     away.gf += as;
     away.ga += hs;
 
+    if (match.home_no_show && match.away_no_show) { home.lost++; away.lost++; continue; }
     if (hs > as) {
       home.won++;
       away.lost++;
@@ -254,6 +255,7 @@ function buildEdition(
       homeScore: match.home_score,
       awayScore: match.away_score,
       status: match.status,
+      homeNoShow: Boolean(match.home_no_show), awayNoShow: Boolean(match.away_no_show),
     })),
     { win: competition.points_win, draw: competition.points_draw, loss: competition.points_loss }
   );

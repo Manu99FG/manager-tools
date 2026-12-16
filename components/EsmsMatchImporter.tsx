@@ -21,6 +21,7 @@ type UnlinkedPlayer = {
 };
 
 type ImportResult = {
+  leyendasNotice?: string;
   ok?: boolean;
   error?: string;
 
@@ -268,6 +269,7 @@ export default function EsmsMatchImporter({
             {result.awayScore}{" "}
             {result.awayTeam}
           </div>
+          {result.leyendasNotice && <p className="mt-2 text-sm text-[var(--mt-muted)]">{result.leyendasNotice}</p>}
 
           <div
             className="

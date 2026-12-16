@@ -30,6 +30,7 @@ type AdminMatch = {
 };
 
 type ApiResponse = {
+  leyendasNotice?: string;
   matches?: AdminMatch[];
   match?: AdminMatch;
   error?: string;
@@ -43,7 +44,7 @@ function scoreLabel(match: AdminMatch) {
     return "Pendiente";
   }
 
-  return `${match.homeScore} - ${match.awayScore}`;
+  return `${match.homeScore} - ${match.awayScore}${match.homeNoShow && match.awayNoShow ? " (Doble NP)" : ""}`;
 }
 
 function originalSttLabel(match: AdminMatch) {
@@ -140,7 +141,7 @@ export default function CompetitionNoShowAdmin({
 
       if (first) {
         setNoShowTeamCode(
-          first.homeNoShow
+          first.homeNoShow && first.awayNoShow ? "__BOTH__" : first.homeNoShow
             ? first.homeTeamCode
             : first.awayNoShow
               ? first.awayTeamCode
@@ -171,7 +172,7 @@ export default function CompetitionNoShowAdmin({
     }
 
     setNoShowTeamCode(
-      selectedMatch.homeNoShow
+      selectedMatch.homeNoShow && selectedMatch.awayNoShow ? "__BOTH__" : selectedMatch.homeNoShow
         ? selectedMatch.homeTeamCode
         : selectedMatch.awayNoShow
           ? selectedMatch.awayTeamCode
@@ -218,9 +219,9 @@ export default function CompetitionNoShowAdmin({
       await loadMatches(competitionId);
 
       setMessage(
-        noShowTeamCode
+        (noShowTeamCode === "__BOTH__" ? "Doble NP guardado: 0 puntos y 1 NP para cada equipo." : noShowTeamCode
           ? "NO PRESENTADO guardado. Si el .stt todavía no se ha importado, la regla se aplicará automáticamente al cargarlo."
-          : "NO PRESENTADO eliminado. Si existía marcador original del .stt, se ha restaurado."
+          : "NO PRESENTADO eliminado. Si existía marcador original del .stt, se ha restaurado.") + (data.leyendasNotice ? " " + data.leyendasNotice : "")
       );
     } catch (saveError) {
       setError(
@@ -240,7 +241,7 @@ export default function CompetitionNoShowAdmin({
           <span>RESULTADOS · SANCIÓN</span>
           <h2>NO PRESENTADO</h2>
           <p>
-            Marca aquí el equipo que no envió alineación.
+            Marca aquí uno o ambos equipos que no enviaron alineación.
             Puedes hacerlo antes o después de importar el .stt.
           </p>
         </div>
@@ -248,9 +249,7 @@ export default function CompetitionNoShowAdmin({
         <div className="v31118-rule">
           <b>Regla automática</b>
           <span>
-            Victoria real por 3+ goles → se conserva.
-            En cualquier otro caso → 3-0 para el equipo
-            que sí presentó.
+            Un NP: 3-0 para el equipo presentado. Ambos NP: 0-0 administrativo, 0 puntos y 1 NP para cada equipo.
           </span>
         </div>
       </div>
@@ -320,6 +319,7 @@ export default function CompetitionNoShowAdmin({
               Ambos presentados
             </option>
 
+            <option value="__BOTH__">NO PRESENTADO · Ambos equipos</option>
             {selectedMatch ? (
               <>
                 <option
@@ -370,7 +370,7 @@ export default function CompetitionNoShowAdmin({
           <div>
             <span>NP actual</span>
             <strong>
-              {selectedMatch.homeNoShow
+              {selectedMatch.homeNoShow && selectedMatch.awayNoShow ? "Ambos equipos" : selectedMatch.homeNoShow
                 ? getClubName(
                     selectedMatch.homeTeamCode
                   )

@@ -26,6 +26,8 @@ export type RankingMatch = {
   homeScore: number | null;
   awayScore: number | null;
   status?: string | null;
+  homeNoShow?: boolean;
+  awayNoShow?: boolean;
 };
 
 export type RankingPoints = {
@@ -69,6 +71,7 @@ function directPoints(
     ) {
       continue;
     }
+    if (match.homeNoShow && match.awayNoShow) continue;
     if (match.homeScore === null || match.awayScore === null) continue;
     if (
       !teamCodes.has(match.homeTeamCode) ||

@@ -1,3 +1,4 @@
+import { isLeyendasName, syncLeyendasAfterMatch } from "@/lib/leyendas-sync";
 import {
   NextResponse,
 } from "next/server";
@@ -152,6 +153,7 @@ export async function POST(
       .select(
         `
           id,
+          competition_id,
           home_team_code,
           away_team_code
         `
@@ -277,76 +279,99 @@ export async function POST(
       ...awayRows,
     ];
 
-    // Reimportación idempotente:
-    // primero borramos las estadísticas anteriores de ESTE partido
-    // y luego insertamos la versión nueva.
-    const {
-      error:
-        deleteError,
-    } = await supabase
-      .from(
-        "match_player_stats"
-      )
-      .delete()
-      .eq(
-        "match_id",
-        matchId
-      );
+    const { data: competition, error: competitionError } = await supabase
+      .from("competitions").select("name").eq("id", match.competition_id).single();
+    if (competitionError) throw competitionError;
+    if (isLeyendasName(competition.name)) {
+      // La reimportación de Leyendas es atómica: si falla algo, también se
+      // conservan las estadísticas anteriores del mismo partido.
+      const { error: importError } = await supabase.rpc("leyendas_r20_import", {
+        p_match_id: matchId,
+        p_home: match.home_team_code,
+        p_away: match.away_team_code,
+        p_home_score: parsed.home.goals,
+        p_away_score: parsed.away.goals,
+        p_source: sttFile.name,
+        p_rows: rows,
+      });
+      if (importError) throw importError;
+    } else {
+      // Reimportación idempotente:
+      // primero borramos las estadísticas anteriores de ESTE partido
+      // y luego insertamos la versión nueva.
+      const {
+        error:
+          deleteError,
+      } = await supabase
+        .from(
+          "match_player_stats"
+        )
+        .delete()
+        .eq(
+          "match_id",
+          matchId
+        );
 
-    if (
-      deleteError
-    ) {
-      throw deleteError;
-    }
+      if (
+        deleteError
+      ) {
+        throw deleteError;
+      }
 
-    const {
-      error:
-        insertError,
-    } = await supabase
-      .from(
-        "match_player_stats"
-      )
-      .insert(
-        rows
-      );
+      const {
+        error:
+          insertError,
+      } = await supabase
+        .from(
+          "match_player_stats"
+        )
+        .insert(
+          rows
+        );
 
-    if (
-      insertError
-    ) {
-      throw insertError;
-    }
+      if (
+        insertError
+      ) {
+        throw insertError;
+      }
 
-    const now =
-      new Date().toISOString();
+      const now =
+        new Date().toISOString();
 
-    const {
-      error:
-        updateMatchError,
-    } = await supabase
-      .from("matches")
-      .update({
-        home_score:
-          parsed.home.goals,
-        away_score:
-          parsed.away.goals,
-        status:
-          "PLAYED",
-        played_at:
-          now,
-        esms_source:
-          sttFile.name,
-        updated_at:
-          now,
-      })
-      .eq(
-        "id",
-        matchId
-      );
+      const {
+        data: savedMatch,
+        error:
+          updateMatchError,
+      } = await supabase
+        .from("matches")
+        .update({
+          stt_home_score: parsed.home.goals,
+          stt_away_score: parsed.away.goals,
+          home_score:
+            parsed.home.goals,
+          away_score:
+            parsed.away.goals,
+          status:
+            "PLAYED",
+          played_at:
+            now,
+          esms_source:
+            sttFile.name,
+          updated_at:
+            now,
+        })
+        .eq(
+          "id",
+          matchId
+        ).eq("home_team_code", match.home_team_code).eq("away_team_code", match.away_team_code).select("id").maybeSingle();
 
-    if (
-      updateMatchError
-    ) {
-      throw updateMatchError;
+      if (!updateMatchError && !savedMatch) throw new Error("Los equipos del cruce cambiaron antes de guardar el resultado.");
+      if (
+        updateMatchError
+      ) {
+        throw updateMatchError;
+      }
+
     }
 
     const unlinked =
@@ -376,6 +401,7 @@ export async function POST(
 
     return NextResponse.json({
       ok: true,
+      ...(await syncLeyendasAfterMatch(matchId)),
 
       homeTeam:
         parsed.home.teamCode,

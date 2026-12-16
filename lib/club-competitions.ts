@@ -98,6 +98,7 @@ function clubMatchStats(teamCode: string, competition: AnyRow, matches: AnyRow[]
     played += 1;
     goalsFor += gf;
     goalsAgainst += ga;
+    if (match.home_no_show && match.away_no_show) { losses++; continue; }
     if (gf > ga) { wins += 1; points += n(competition.points_win ?? 3); }
     else if (gf === ga) { draws += 1; points += n(competition.points_draw ?? 1); }
     else { losses += 1; points += n(competition.points_loss ?? 0); }
@@ -130,6 +131,7 @@ function playoffAscensoSummary(
 
   if (final) {
     if (!isPlayed(final.match)) return "Playoff de ascenso: final pendiente";
+    if (final.match.home_no_show && final.match.away_no_show) return "Playoff de ascenso: doble NP, pendiente de decisión";
     const home = String(final.match.home_team_code) === teamCode;
     const gf = home ? n(final.match.home_score) : n(final.match.away_score);
     const ga = home ? n(final.match.away_score) : n(final.match.home_score);
@@ -143,6 +145,7 @@ function playoffAscensoSummary(
 
   if (semifinal) {
     if (!isPlayed(semifinal.match)) return "Playoff de ascenso: semifinal pendiente";
+    if (semifinal.match.home_no_show && semifinal.match.away_no_show) return "Playoff de ascenso: doble NP, pendiente de decisión";
     const home = String(semifinal.match.home_team_code) === teamCode;
     const gf = home ? n(semifinal.match.home_score) : n(semifinal.match.away_score);
     const ga = home ? n(semifinal.match.away_score) : n(semifinal.match.home_score);
@@ -184,7 +187,7 @@ export async function getClubCompetitions(teamCodeInput: string, requestedSeason
 
   const [allTeamsR, matchesR, roundsR, qualificationR, destinationsR] = await Promise.all([
     supabase.from("competition_teams").select("competition_id,team_code,group_name,seed").in("competition_id", ids),
-    supabase.from("matches").select("id,competition_id,round_id,home_team_code,away_team_code,home_score,away_score,status,scheduled_at,played_at,created_at").in("competition_id", ids),
+    supabase.from("matches").select("id,competition_id,round_id,home_team_code,away_team_code,home_score,away_score,home_no_show,away_no_show,status,scheduled_at,played_at,created_at").in("competition_id", ids),
     supabase.from("competition_rounds").select("id,competition_id,number,name,stage").in("competition_id", ids),
     supabase.from("competition_qualification_rules").select("source_competition_id,group_name,start_position,end_position,destination_competition_id").in("source_competition_id", ids),
     supabase.from("competitions").select("id,name,season_id"),

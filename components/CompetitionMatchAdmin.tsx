@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 
 import EsmsMatchImporter from "@/components/EsmsMatchImporter";
@@ -22,9 +22,12 @@ import type {
 } from "@/lib/competition-types";
 import { getClubLogo } from "@/lib/club-logo";
 import { getClubName } from "@/lib/club-names";
+import { leyendasDisplayLabel } from "@/lib/leyendas-display-order";
 
 type CompetitionWithSeason = Competition & { season: Season | null };
 type Props = {
+  leyendasState?: import("@/lib/leyendas-sync").LeyendasSyncState | null;
+  leyendasStateError?: string;
   data: {
     competition: CompetitionWithSeason;
     teams: CompetitionTeam[];
@@ -43,7 +46,7 @@ type MatchDraft = {
   status: CompetitionMatch["status"];
   noShowTeamCode: string;
 };
-type ApiResult = { ok?: boolean; error?: string };
+type ApiResult = { ok?: boolean; error?: string; leyendasNotice?: string };
 type TabKey = "summary" | "groups" | "matches" | "standings" | "teams" | "rules" | "settings";
 
 const STATUS_LABEL: Record<CompetitionMatch["status"], string> = {
@@ -65,7 +68,7 @@ const TYPE_LABEL: Record<Competition["type"], string> = {
   SUPERCUP: "Supercopa",
 };
 
-export default function CompetitionMatchAdmin({ data }: Props) {
+export default function CompetitionMatchAdmin({ data, leyendasState, leyendasStateError }: Props) {
   const router = useRouter();
   const {
     competition,
@@ -88,7 +91,7 @@ export default function CompetitionMatchAdmin({ data }: Props) {
           homeScore: match.home_score === null ? "" : String(match.home_score),
           awayScore: match.away_score === null ? "" : String(match.away_score),
           status: match.status,
-          noShowTeamCode: match.home_no_show
+          noShowTeamCode: match.home_no_show && match.away_no_show ? "__BOTH__" : match.home_no_show
             ? match.home_team_code
             : match.away_no_show
               ? match.away_team_code
@@ -97,10 +100,36 @@ export default function CompetitionMatchAdmin({ data }: Props) {
       ])
     )
   );
+  // Tras importar o sincronizar, recarga los borradores de los partidos
+  // que realmente cambiaron en el servidor; conserva las otras ediciones.
+  const previousMatches = useRef(matches);
+  useEffect(() => {
+    const previous = new Map(previousMatches.current.map(m => [m.id, m]));
+    previousMatches.current = matches;
+    setDrafts(current => {
+      const next = {...current};
+      for (const match of matches) {
+        const old = previous.get(match.id);
+        if (!old || old.home_score !== match.home_score || old.away_score !== match.away_score ||
+            old.status !== match.status || old.home_team_code !== match.home_team_code || old.away_team_code !== match.away_team_code ||
+            old.home_no_show !== match.home_no_show || old.away_no_show !== match.away_no_show) {
+          next[match.id] = {
+            homeScore: match.home_score === null ? "" : String(match.home_score),
+            awayScore: match.away_score === null ? "" : String(match.away_score),
+            status: match.status,
+            noShowTeamCode: match.home_no_show && match.away_no_show ? "__BOTH__" : match.home_no_show ? match.home_team_code : match.away_no_show ? match.away_team_code : "",
+          };
+        }
+      }
+      return next;
+    });
+  }, [matches]);
   const [openImportId, setOpenImportId] = useState<string | null>(null);
   const [busyMatchId, setBusyMatchId] = useState<string | null>(null);
   const [simulateBusy, setSimulateBusy] = useState(false);
   const [rebalanceBusy, setRebalanceBusy] = useState(false);
+  const [leyendasBusy, setLeyendasBusy] = useState(false);
+  const isLeyendas = competition.name.trim().toLocaleLowerCase("es") === "copa de leyendas";
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -114,10 +143,11 @@ export default function CompetitionMatchAdmin({ data }: Props) {
     const result = new Set<string>();
     for (const round of rounds) {
       const rows = matches.filter((match) => match.round_id === round.id);
-      if (rows.length && rows.every((match) => match.status === "PLAYED")) result.add(round.id);
+      if (rows.length && rows.every((match) => match.status === "PLAYED" &&
+        (!isLeyendas || round.stage === "GROUP" || match.home_score !== match.away_score || !!match.leyendas_winner_team_code))) result.add(round.id);
     }
     return result;
-  }, [matches, rounds]);
+  }, [matches, rounds, isLeyendas]);
   const nextRound = rounds.find((round) => !completedRoundIds.has(round.id)) ?? null;
   const recentMatches = [...playedMatches].reverse().slice(0, 5);
   const nextMatches = pendingMatches.slice(0, 5);
@@ -186,6 +216,46 @@ export default function CompetitionMatchAdmin({ data }: Props) {
     }
   }
 
+  async function syncLeyendas() {
+    setLeyendasBusy(true);
+    setError(null);
+    setMessage(null);
+    try {
+      const response = await fetch("/api/admin/leyendas-sync", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ competitionId: competition.id }),
+      });
+      const result = await response.json() as {error?: string; updated?: number; notice?: string; has_error?: boolean};
+      if (!response.ok) throw new Error(result.error ?? "No se pudieron sincronizar los cruces.");
+      const summary = `${result.updated ?? 0} cruces actualizados. ${result.notice ?? ""}`;
+      if (result.has_error) setError("Sincronización parcial: " + summary);
+      else setMessage("Sincronización completada: " + summary);
+      router.refresh();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Error de sincronización.");
+    } finally { setLeyendasBusy(false); }
+  }
+
+  async function saveOfficialWinner(match: CompetitionMatch, winnerTeamCode: string) {
+    if (!window.confirm("¿Confirmar que " + getClubName(winnerTeamCode) + " ganó el desempate oficial?")) return;
+    setBusyMatchId(match.id);
+    setError(null);
+    setMessage(null);
+    try {
+      const response = await fetch("/api/admin/leyendas-winner", {
+        method: "POST",
+        headers: {"Content-Type":"application/json"},
+        body: JSON.stringify({matchId: match.id, winnerTeamCode}),
+      });
+      const result = await response.json() as ApiResult;
+      if (!response.ok) throw new Error(result.error ?? "No se pudo guardar el vencedor.");
+      setMessage("Vencedor oficial guardado. " + (result.leyendasNotice ?? ""));
+      router.refresh();
+    } catch (e) { setError(e instanceof Error ? e.message : "Error desconocido."); }
+    finally { setBusyMatchId(null); }
+  }
+
   async function saveMatch(match: CompetitionMatch) {
     const draft = drafts[match.id];
     if (!draft) return;
@@ -198,6 +268,8 @@ export default function CompetitionMatchAdmin({ data }: Props) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           matchId: match.id,
+          expectedHomeTeamCode: match.home_team_code,
+          expectedAwayTeamCode: match.away_team_code,
           status: draft.status,
           homeScore: draft.homeScore,
           awayScore: draft.awayScore,
@@ -206,7 +278,7 @@ export default function CompetitionMatchAdmin({ data }: Props) {
       });
       const result = (await response.json()) as ApiResult;
       if (!response.ok) throw new Error(result.error ?? "No se pudo guardar el partido.");
-      setMessage(`${getClubName(match.home_team_code)} - ${getClubName(match.away_team_code)} actualizado.`);
+      setMessage(`${getClubName(match.home_team_code)} - ${getClubName(match.away_team_code)} actualizado. ${result.leyendasNotice ?? ""}`);
       router.refresh();
     } catch (saveError) {
       setError(saveError instanceof Error ? saveError.message : "Error desconocido.");
@@ -282,6 +354,12 @@ export default function CompetitionMatchAdmin({ data }: Props) {
         </div>
       </section>
 
+      {isLeyendas && <section className="manage-comp-card">
+        <div className="manage-comp-section-head"><div><h2>Clasificación automática</h2><p>La base de datos actualiza los cruces al guardar resultados. Usa la recuperación manual solo si necesitas revisar una incidencia.</p></div>
+        <button type="button" disabled={leyendasBusy} onClick={syncLeyendas}>{leyendasBusy ? "Sincronizando…" : "Recuperar cruces"}</button></div>
+      </section>}
+      {isLeyendas && leyendasStateError && <div className="manage-comp-notice is-error">{leyendasStateError}</div>}
+      {isLeyendas && leyendasState?.notice && <div className={`manage-comp-notice ${leyendasState.has_error ? "is-error" : "is-success"}`}>{leyendasState.notice}</div>}
       {message ? <div className="manage-comp-notice is-success">{message}</div> : null}
       {error ? <div className="manage-comp-notice is-error">{error}</div> : null}
 
@@ -388,7 +466,7 @@ export default function CompetitionMatchAdmin({ data }: Props) {
                 <Setting label="Tipo" value={TYPE_LABEL[competition.type]} />
                 <Setting label="Estado" value={COMP_STATUS[competition.status]} />
                 <Setting label="Temporada" value={competition.season?.name ?? "—"} />
-                <Setting label="Sistema de partidos" value={competition.name.toLocaleLowerCase("es").includes("copa de leyendas") || competition.home_and_away ? "Ida y vuelta" : "Una vuelta"} />
+                <Setting label="Sistema de partidos" value={isLeyendas ? "Clases ida y vuelta · eliminatorias a un partido" : competition.home_and_away ? "Ida y vuelta" : "Una vuelta"} />
                 <Setting label="Puntos por victoria" value={String(competition.points_win)} />
                 <Setting label="Puntos por empate" value={String(competition.points_draw)} />
                 <Setting label="Puntos por derrota" value={String(competition.points_loss)} />
@@ -407,6 +485,7 @@ export default function CompetitionMatchAdmin({ data }: Props) {
               drafts={drafts}
               updateDraft={updateDraft}
               saveMatch={saveMatch}
+              saveOfficialWinner={isLeyendas ? saveOfficialWinner : undefined}
               busyMatchId={busyMatchId}
               openImportId={openImportId}
               setOpenImportId={setOpenImportId}
@@ -446,7 +525,7 @@ export default function CompetitionMatchAdmin({ data }: Props) {
             <InfoRow icon="trophy" label="Tipo" value={TYPE_LABEL[competition.type]} />
             <InfoRow icon="calendar" label="Temporada" value={competition.season?.name ?? "—"} />
             <InfoRow icon="groups" label="Grupos" value={groupStandings.length ? `${groupStandings.length} grupos` : "Sin grupos"} />
-            <InfoRow icon="rules" label="Sistema de partidos" value={competition.name.toLocaleLowerCase("es").includes("copa de leyendas") || competition.home_and_away ? "Ida y vuelta" : "Una vuelta"} />
+            <InfoRow icon="rules" label="Sistema de partidos" value={isLeyendas ? "Clases ida y vuelta · eliminatorias a un partido" : competition.home_and_away ? "Ida y vuelta" : "Una vuelta"} />
           </section>
 
           <Link href="/admin?section=competiciones" className="manage-comp-back">← Volver a competiciones</Link>
@@ -458,7 +537,7 @@ export default function CompetitionMatchAdmin({ data }: Props) {
 
 function MatchesEditor({
   rounds, matches, selectedRoundId, setSelectedRoundId, drafts, updateDraft, saveMatch,
-  busyMatchId, openImportId, setOpenImportId,
+  busyMatchId, openImportId, setOpenImportId, saveOfficialWinner,
 }: {
   rounds: CompetitionRound[];
   matches: CompetitionMatch[];
@@ -467,6 +546,7 @@ function MatchesEditor({
   drafts: Record<string, MatchDraft>;
   updateDraft: (id: string, patch: Partial<MatchDraft>) => void;
   saveMatch: (match: CompetitionMatch) => Promise<void>;
+  saveOfficialWinner?: (match: CompetitionMatch, winner: string) => Promise<void>;
   busyMatchId: string | null;
   openImportId: string | null;
   setOpenImportId: (id: string | null) => void;
@@ -474,7 +554,7 @@ function MatchesEditor({
   return (
     <section className="manage-comp-card">
       <div className="manage-comp-section-head manage-comp-match-head">
-        <div><span>Resultados ESMS</span><h2>Jornadas y partidos</h2><p>Guarda el resultado manualmente o impórtalo desde el archivo .stt. Puedes marcar un NO PRESENTADO en cualquier competición.</p></div>
+        <div><span>Resultados ESMS</span><h2>Jornadas y partidos</h2><p>Guarda el resultado manualmente o impórtalo desde el archivo .stt. Puedes marcar uno o ambos equipos como NO PRESENTADO en cualquier competición.</p></div>
         <label><span>Jornada</span><select value={selectedRoundId} onChange={(event) => setSelectedRoundId(event.target.value)}>{rounds.map((round) => <option key={round.id} value={round.id}>{round.name}</option>)}</select></label>
       </div>
       <div className="manage-comp-editor-list">
@@ -484,6 +564,7 @@ function MatchesEditor({
           const importOpen = openImportId === match.id;
           return (
             <article className="manage-comp-editor-match" key={match.id}>
+              {match.leyendas_display_number && <div className="leyendas-octavos-label">{leyendasDisplayLabel(match.leyendas_display_number,match.leyendas_official_number)}</div>}
               <div className="manage-comp-editor-row">
                 <Team code={match.home_team_code} reverse />
                 <div className="manage-comp-score-inputs"><ScoreInput value={draft.homeScore} onChange={(value) => updateDraft(match.id, { homeScore: value })} /><b>–</b><ScoreInput value={draft.awayScore} onChange={(value) => updateDraft(match.id, { awayScore: value })} /></div>
@@ -492,16 +573,23 @@ function MatchesEditor({
                 <select
                   className={`manage-comp-no-show-select ${draft.noShowTeamCode ? "is-no-show" : ""}`}
                   value={draft.noShowTeamCode}
-                  onChange={(event) => updateDraft(match.id, { noShowTeamCode: event.target.value })}
+                  onChange={(event) => updateDraft(match.id, { noShowTeamCode: event.target.value, ...(event.target.value === "__BOTH__" ? {status: "PLAYED" as const} : {}) })}
                   aria-label="No presentado"
                   title="No presentado"
                 >
                   <option value="">Ambos presentados</option>
+                  <option value="__BOTH__">NP · Ambos equipos</option>
                   <option value={match.home_team_code}>NP · {getClubName(match.home_team_code)}</option>
                   <option value={match.away_team_code}>NP · {getClubName(match.away_team_code)}</option>
                 </select>
                 <button type="button" disabled={busyMatchId === match.id} onClick={() => saveMatch(match)}>{busyMatchId === match.id ? "..." : "Guardar"}</button>
               </div>
+              {saveOfficialWinner && match.status === "PLAYED" && match.home_score !== null && match.home_score === match.away_score &&
+              rounds.some(r => r.id === match.round_id && ["ROUND_OF_16","QUARTERFINAL","SEMIFINAL","FINAL"].includes(r.stage ?? "")) &&
+                <div className="manage-comp-import-row">
+                  <span>{match.leyendas_winner_team_code ? "Vencedor oficial: " + getClubName(match.leyendas_winner_team_code) : (match.home_no_show && match.away_no_show ? "Doble NP: pendiente de decisión administrativa" : "Empate: confirma el vencedor oficial")}</span>
+                  {[match.home_team_code, match.away_team_code].map(code => <button key={code} type="button" disabled={busyMatchId === match.id || code === match.leyendas_winner_team_code} onClick={() => saveOfficialWinner(match, code)}>{getClubName(code)}</button>)}
+                </div>}
               <div className="manage-comp-import-row"><span>{match.esms_source ? `Archivo ESMS: ${match.esms_source}` : "Sin .stt importado"}</span><button type="button" onClick={() => setOpenImportId(importOpen ? null : match.id)}>{importOpen ? "Cerrar importador" : "Importar .stt"}</button></div>
               {importOpen ? <EsmsMatchImporter matchId={match.id} homeTeamCode={match.home_team_code} awayTeamCode={match.away_team_code} /> : null}
             </article>
@@ -518,11 +606,11 @@ function CompactStanding({ group, rules, full = false }: { group: GroupStanding;
   return (
     <div className="manage-comp-standing">
       <h3>{group.groupName}</h3>
-      <div className="manage-comp-table-wrap"><table><thead><tr><th>#</th><th>Equipo</th><th>PJ</th><th>G</th><th>E</th><th>P</th><th>GF</th><th>GC</th><th>DG</th><th>Pts</th></tr></thead>
+      <div className="manage-comp-table-wrap"><table><thead><tr><th>#</th><th>Equipo</th><th>PJ</th><th>G</th><th>E</th><th>P</th><th>GF</th><th>GC</th><th>DG</th><th>NP</th><th>Pts</th></tr></thead>
       <tbody>{visible.map((row) => {
         const rule = rules.find((item) => item.group_name === group.groupName && row.position >= item.start_position && row.position <= item.end_position);
         const zone = rule ? adminQualificationZone(rule) : null;
-        return <tr key={row.teamCode} className={zone ? `is-qualified ${zone.className}` : ""}><td><span className={zone ? `manage-comp-position is-qualified ${zone.className}` : "manage-comp-position"} title={zone?.label}>{row.position}</span></td><td><Team code={row.teamCode} compact /></td><td>{row.played}</td><td>{row.won}</td><td>{row.drawn}</td><td>{row.lost}</td><td>{row.goalsFor}</td><td>{row.goalsAgainst}</td><td>{row.goalDifference > 0 ? `+${row.goalDifference}` : row.goalDifference}</td><td><b>{row.points}</b></td></tr>;
+        return <tr key={row.teamCode} className={zone ? `is-qualified ${zone.className}` : ""}><td><span className={zone ? `manage-comp-position is-qualified ${zone.className}` : "manage-comp-position"} title={zone?.label}>{row.position}</span></td><td><Team code={row.teamCode} compact /></td><td>{row.played}</td><td>{row.won}</td><td>{row.drawn}</td><td>{row.lost}</td><td>{row.goalsFor}</td><td>{row.goalsAgainst}</td><td>{row.goalDifference > 0 ? `+${row.goalDifference}` : row.goalDifference}</td><td>{row.noPresented}</td><td><b>{row.points}</b></td></tr>;
       })}</tbody></table></div>
     </div>
   );

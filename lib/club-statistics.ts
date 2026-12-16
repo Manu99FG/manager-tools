@@ -66,7 +66,7 @@ export type ClubStatsPlayer = {
   disciplineByCompetition?: Record<string, { yellow: number; red: number; dp: number }>;
 };
 export type ClubStatsForm = { matchId: string; result: "V" | "E" | "D"; gf: number; ga: number };
-export type ClubStatsMatch = { matchId: string; competitionId: string; competitionName: string; date: string; home: boolean; opponentCode: string; gf: number; ga: number; result: "V" | "E" | "D"; yellowCards?: number; redCards?: number; discipline?: number };
+export type ClubStatsMatch = { matchId: string; competitionId: string; competitionName: string; date: string; home: boolean; opponentCode: string; gf: number; ga: number; result: "V" | "E" | "D"; doubleNoShow?: boolean; yellowCards?: number; redCards?: number; discipline?: number };
 export type ClubStatisticsData = {
   season: ClubStatsSeason | null;
   seasons: ClubStatsSeason[];
@@ -155,12 +155,12 @@ export async function getClubStatistics(teamCodeInput: string, requestedSeasonId
       const competitionId = String(row.competition_id);
       const competitionName = competitions.find((item) => item.id === competitionId)?.name ?? "Competición";
       const opponentCode = home ? String(row.away_team_code) : String(row.home_team_code);
-      return { id: String(row.id), competitionId, competitionName, home, opponentCode, gf, ga, date: String(row.scheduled_at ?? row.played_at ?? row.created_at ?? "") };
+      return { id: String(row.id), competitionId, competitionName, home, opponentCode, gf, ga, doubleNoShow: Boolean(row.home_no_show && row.away_no_show), date: String(row.scheduled_at ?? row.played_at ?? row.created_at ?? "") };
     });
 
   const team = playedMatches.reduce((acc, match) => {
     acc.played += 1; acc.goalsFor += match.gf; acc.goalsAgainst += match.ga;
-    if (match.gf > match.ga) acc.wins += 1; else if (match.gf < match.ga) acc.losses += 1; else acc.draws += 1;
+    if (match.doubleNoShow) acc.losses += 1; else if (match.gf > match.ga) acc.wins += 1; else if (match.gf < match.ga) acc.losses += 1; else acc.draws += 1;
     return acc;
   }, { played: 0, wins: 0, draws: 0, losses: 0, goalsFor: 0, goalsAgainst: 0, shots: 0, tackles: 0, keyPasses: 0, saves: 0, discipline: 0, yellowCards: 0, redCards: 0 });
 
@@ -253,6 +253,7 @@ export async function getClubStatistics(teamCodeInput: string, requestedSeasonId
         if (!home || !away) continue;
         const hs = n(match.home_score), as = n(match.away_score);
         home.played++; away.played++; if (match.home_no_show) home.noPresented++; if (match.away_no_show) away.noPresented++; home.goalsFor += hs; home.goalsAgainst += as; away.goalsFor += as; away.goalsAgainst += hs;
+        if (match.home_no_show && match.away_no_show) { home.losses++; away.losses++; continue; }
         if (hs > as) { home.wins++; away.losses++; home.points += competition.pointsWin; away.points += competition.pointsLoss; }
         else if (hs < as) { away.wins++; home.losses++; away.points += competition.pointsWin; home.points += competition.pointsLoss; }
         else { home.draws++; away.draws++; home.points += competition.pointsDraw; away.points += competition.pointsDraw; }
@@ -266,6 +267,7 @@ export async function getClubStatistics(teamCodeInput: string, requestedSeasonId
           homeScore: match.home_score === null ? null : n(match.home_score),
           awayScore: match.away_score === null ? null : n(match.away_score),
           status: String(match.status),
+          homeNoShow: Boolean(match.home_no_show), awayNoShow: Boolean(match.away_no_show),
         }));
       const rows = rankStandings(unsortedRows, rankingMatches, { win: competition.pointsWin, draw: competition.pointsDraw, loss: competition.pointsLoss })
         .map((row,index) => ({ ...row, position: index + 1 }));
@@ -282,7 +284,7 @@ export async function getClubStatistics(teamCodeInput: string, requestedSeasonId
   const matches: ClubStatsMatch[] = chronological.map((match) => {
     const discipline = disciplineByMatch.get(match.id) ?? { yellow: 0, red: 0, dp: 0 };
     return {
-      matchId: match.id, competitionId: match.competitionId, competitionName: match.competitionName, date: match.date, home: match.home, opponentCode: match.opponentCode, gf: match.gf, ga: match.ga, result: match.gf > match.ga ? "V" : match.gf < match.ga ? "D" : "E",
+      matchId: match.id, competitionId: match.competitionId, competitionName: match.competitionName, date: match.date, home: match.home, opponentCode: match.opponentCode, gf: match.gf, ga: match.ga, doubleNoShow: match.doubleNoShow, result: match.doubleNoShow ? "D" : match.gf > match.ga ? "V" : match.gf < match.ga ? "D" : "E",
       yellowCards: discipline.yellow, redCards: discipline.red, discipline: discipline.dp,
     };
   });

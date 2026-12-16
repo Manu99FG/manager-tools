@@ -1,0 +1,79 @@
+ESMS MANAGER — REVISIÓN 21
+Clasificación automática de la Copa de Leyendas en Supabase.
+
+NOVEDADES
+- Un trigger AFTER INSERT/UPDATE de resultados oficiales procesa cada cruce
+  automáticamente dentro de PostgreSQL. No hace falta pulsar ningún botón.
+- Guardado manual, importación STT y cambios de NO PRESENTADO o vencedor
+  oficial se procesan con la misma lógica, incluso si se hacen directamente
+  en la base de datos. Se toma el marcador oficial y estado PLAYED.
+- Cada clase A-H se clasifica al terminar sus 12 partidos válidos ida/vuelta.
+  Las clases ajenas no bloquean avances de las clases que ya han finalizado.
+  Mismos criterios del portal: puntos, menos NP, enfrentamiento directo,
+  diferencia de goles, goles a favor, código como último desempate técnico.
+- Octavos, cuartos, semifinal y final: el ganador entra inmediatamente en
+  su plaza original, aunque otros cruces de la fase sigan sin disputarse.
+- Empate: si no hay vencedor oficial, la plaza permanece pendiente. Se puede
+  elegir al ganador desde el editor de partidos; el marcador no cambia.
+- Si se corrige un resultado se actualiza un cruce posterior sin jugar,
+  pero nunca cambia un partido con marcador, NP o estadísticas. Una incidencia
+  en una rama no bloquea otras ramas que sí puedan resolverse.
+- Los octavos históricos se identifican por plazas registradas o una
+  correspondencia inequívoca de etiquetas/equipos. Nunca por orden de filas.
+  Si existen plazas anteriores inequívocas de una clase incompleta, se
+  conservan; no se inventan clasificados nuevos de esa clase.
+- La recuperación de resultados anteriores se ejecuta al instalar la
+  migración para ediciones activas o creadas con resultados de Copa de Leyendas.
+  No se modifica de oficio una edición FINALIZADA ni otra competición.
+- El botón «Recuperar cruces» queda exclusivamente como herramienta de
+  diagnóstico/recuperación. En administración aparece el estado persistente.
+- El campeón se registra en el estado de clasificación después de la final.
+  No se cierra automáticamente la edición ni se asigna a otras competiciones.
+- Se incluyen tsconfig.json, postcss.config.mjs y .gitignore: el archivo de la
+  R20 no los traía y una compilación limpia no resolvía el alias @/.
+
+INSTALACIÓN (DESTINO DE PRUEBA, NO PRODUCCIÓN)
+1. Confirmar la referencia del proyecto Supabase de prueba con la URL usada
+   en .env.local. Hacer copia de la base de datos original. Las tablas y el
+   esquema de la R19/R20 deben estar presentes.
+2. En SQL Editor DEL PROYECTO DE PRUEBA, abrir y ejecutar solamente el archivo
+   ESMS_REVISION_21_COPA_LEYENDAS_SUPABASE.sql o su copia en el ZIP:
+   sql/33-revision-21-copa-leyendas-automatica.sql
+   Es autosuficiente si la instalación tiene la revisión 19 o 20.
+   Instala el trigger y recupera las plazas históricas de forma automática.
+   La transacción solo modifica metadatos/participantes de cruces elegibles.
+   No ejecutar el antiguo 18-reset-calendario-copa-leyendas-ida-vuelta.sql:
+   elimina el calendario. Tampoco volver a ejecutar la migración R20 tras R21.
+3. Descomprimir el ZIP en una carpeta nueva. Copiar .env.local únicamente
+   con credenciales del proyecto de prueba (no incluirlo en Git).
+4. En CMD, desde la raíz del proyecto:
+   npm ci
+   npm run dev
+   Abrir http://localhost:3000
+5. Entrar en Administración > Competiciones > Copa de Leyendas. Comprobar
+   los cuartos; no pulsar «Recuperar cruces» para verificar que fue automático.
+   Guardar un resultado de octavos pendiente y comprobar que el vencedor
+   aparece inmediatamente en su cruce de cuartos.
+6. Si una plaza antigua es ambigua, el estado indica qué eliminatoria
+   necesita revisión. No regenerar calendario ni sobrescribir partidos.
+7. Si la prueba es correcta, parar el servidor (Ctrl+C) y ejecutar npm run build.
+   Verificar destino, copia de seguridad y autorización antes de producción.
+   No se ha realizado ningún cambio en tu proyecto real.
+
+CONSULTA OPCIONAL DE DIAGNÓSTICO (solo lectura)
+SELECT c.name,c.status,c.id,s.updated,s.champion,s.has_error,s.notice,s.checked_at
+FROM public.competitions c
+LEFT JOIN public.leyendas_r21_state s ON s.competition_id=c.id
+WHERE lower(btrim(c.name))='copa de leyendas';
+
+PRUEBAS REALIZADAS
+- npm ci: completado.
+- npm run build (Next.js 16.3.2, TypeScript): completado.
+- 9 casos de integración + ejecución de suite en PostgreSQL local PGlite.
+  Ejecución real del SQL, desde esquema R19, recuperación histórica,
+  resultado directo, actualización por clase, importación STT con NP,
+  desempate, correcciones, conflicto de rama, campeón y reinstalación/RLS.
+- 8 pruebas de regresión de lógica de la revisión 20.
+- Total que indica Node: 18 pruebas superadas y 0 fallos.
+- No se ha probado contra tu Supabase real ni se ha publicado en Vercel.
+  Tampoco se realizaron pruebas de carga concurrente multi-conexión.

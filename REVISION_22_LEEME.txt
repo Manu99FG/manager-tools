@@ -1,0 +1,48 @@
+ESMS MANAGER — REVISIÓN 22
+Base: revisión 21 (incluye la clasificación automática en Supabase).
+
+COPA DE LEYENDAS: ORDEN VISUAL DE LOS OCTAVOS
+1. Barcelona - Manchester United (FCB-MUN)
+2. Chelsea - Dortmund (CHE-BDO)
+3. Juventus - Bayern de Munich (JUV-BMU)
+4. Liverpool - Napoli (LIV-NAP)
+5. Ajax - PSV (AJA-PSV)
+6. Roma - Marsella (ROM-MAR)
+7. Atlético de Madrid - Benfica (ATM-SLB)
+8. Flamengo - CA Independiente (FLA-IND)
+
+CAMBIOS
+- Los octavos salen en ese orden y con numeración visual en el cuadro público,
+  calendario, resultados y editor de partidos de administración.
+- Se identifica la ronda por stage ROUND_OF_16 (o nombre histórico explícito),
+  y cada enfrentamiento por sus dos códigos. Solo se aplica cuando los ocho
+  cruces corresponden inequívocamente a la lista completa; otras ediciones y
+  competiciones conservan el orden anterior. No se inventan partidos.
+- Si un partido tiene el local/visitante al revés, se conserva su orientación
+  real y su marcador real. No se cambia ninguna fila de la base de datos.
+- La numeración visual no cambia las plazas originales de octavos ni sus
+  enlaces a cuartos de final. Si difieren, la etiqueta muestra también
+  "plaza original N". Se conserva el trigger de clasificación de R21.
+- En el calendario/resultados de eliminatorias de Leyendas ya no se separan
+  por las clases de la primera fase, para no alterar el orden solicitado.
+- La migración SQL de R21 se conserva byte por byte. No hay una migración R22.
+  Si ya ejecutaste R21, no necesitas ejecutar ningún SQL adicional. Si aún
+  estás en R19/R20, instala R21 en el proyecto de prueba verificado primero.
+
+INSTALACIÓN EN PC
+Descomprime el ZIP en una carpeta nueva. Copia .env.local con las credenciales
+de prueba y desde CMD en la carpeta ejecuta:
+  npm ci
+  npm run dev
+Abre http://localhost:3000 y revisa Copa de Leyendas > Octavos de final.
+
+VERIFICACIONES
+- 5 pruebas nuevas para ordenar preservando IDs, resultados, fechas,
+  orientación, estadísticas y plazas originales; exclusión de otras ediciones
+  y partidos ambiguos.
+- 18 pruebas previas de R20/R21 (incluida integración PostgreSQL) superadas.
+- 23 pruebas superadas y 0 fallos.
+- No se ha modificado Supabase, GitHub ni Vercel de producción.
+
+- Compilación completa de Next.js y TypeScript: correcta.
+- No se ha consultado ni verificado el contenido de tu Supabase real.

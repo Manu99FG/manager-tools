@@ -45,6 +45,8 @@ export type MatchDetailMatch = {
   away_team_code: string;
   home_score: number | null;
   away_score: number | null;
+  home_no_show?: boolean;
+  away_no_show?: boolean;
   status:
     | "SCHEDULED"
     | "PLAYED"

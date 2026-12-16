@@ -402,6 +402,8 @@ export async function POST(request: Request) {
           home_team_code: home,
           away_team_code: away,
           status: "SCHEDULED" as const,
+          leyendas_home_slot: home,
+          leyendas_away_slot: away,
         }));
       });
       const { error: knockoutMatchesError } = await supabase.from("matches").insert(knockoutMatches);

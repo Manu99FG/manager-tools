@@ -1,0 +1,17 @@
+REVISIÓN 26 — Doble NP universal
+Base: revisión 25.
+En Administración > resultados de una competición, o en NO PRESENTADO,
+seleccionar «NP · Ambos equipos» y guardar.
+0-0 administrativo, 0 puntos, 1 PJ, 1 derrota, 1 NP para cada club.
+No es un empate deportivo ni suma puntos en los enfrentamientos directos.
+Los NP individuales mantienen 0-3/3-0. Las fechas y estadísticas se conservan.
+Al importar STT se conserva el resultado bruto y las estadísticas; el marcador
+oficial del doble NP sigue siendo 0-0.
+En eliminatorias sin vencedor, el doble NP no concede clasificación automática;
+queda pendiente de decisión administrativa (en Leyendas se mantiene la opción
+existente de confirmar expresamente un vencedor oficial).
+INSTALACIÓN: primero realizar copia de seguridad de Supabase y verificar el proyecto.
+Ejecutar sql/34-revision-26-doble-np.sql en SQL Editor (requiere migraciones 19 y 33
+de las revisiones anteriores); después desplegar R26. No ejecutar antiguas
+migraciones NP encima de R26. La migración no actualiza filas existentes.
+No se ha conectado ni modificado producción.

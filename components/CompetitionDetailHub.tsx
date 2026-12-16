@@ -10,6 +10,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { getClubLogo } from "@/lib/club-logo";
 import { getClubName } from "@/lib/club-names";
 import { rankStandings } from "@/lib/standings-ranking";
+import { leyendasDisplayLabel } from "@/lib/leyendas-display-order";
 
 type Competition = {
   id: string;
@@ -167,6 +168,8 @@ type Match = {
   scheduledAt: string | null;
   playedAt: string | null;
   createdAt: string;
+  leyendasDisplayNumber?:number;
+  leyendasOfficialNumber?:number|null;
 };
 
 type Ranking = {
@@ -519,7 +522,7 @@ export default function CompetitionDetailHub({
                 match.homeScore !== null &&
                 match.awayScore !== null
             )
-            .sort((a, b) => matchDate(a).localeCompare(matchDate(b)))
+            .sort(compareRoundResults)
         : playedMatches.slice(0, 10),
     [effectiveResultsRoundId, matchesByRound, playedMatches]
   );
@@ -568,7 +571,7 @@ export default function CompetitionDetailHub({
                 match.homeScore !== null &&
                 match.awayScore !== null
             )
-            .sort((a, b) => matchDate(a).localeCompare(matchDate(b)))
+            .sort(compareRoundResults)
         : [],
     [previousPlayedRound, matchesByRound]
   );
@@ -1067,6 +1070,10 @@ export default function CompetitionDetailHub({
   const isKnockout = isKnockoutFormat(competition.type);
   const format = COMPETITION_FORMAT[competition.type];
   const isGroupCompetition = competition.type === "GROUPS" || competition.type === "GROUPS_KNOCKOUT";
+  const isLeyendas = competition.name.trim().toLocaleLowerCase("es") === "copa de leyendas";
+  const isLeyendasKnockoutRound = (round:Round|null) => isLeyendas && !!round &&
+    (["ROUND_OF_16","QUARTERFINAL","SEMIFINAL","FINAL"].includes(round.stage ?? "") ||
+      (!round.stage && /octavos|cuartos|semifinal|^final$/i.test(round.name)));
   const isIntercontinental = competition.name.trim().toLocaleLowerCase("es") === "copa intercontinental";
   const isSecondDivision = competition.name.toLocaleLowerCase("es").includes("segunda");
   const playoffRounds = isSecondDivision
@@ -1370,7 +1377,7 @@ export default function CompetitionDetailHub({
                         <b>{getClubName(match.homeTeamCode)}</b>
                       </span>
                       <strong>{match.homeScore} - {match.awayScore}</strong>
-                      {isGroupCompetition ? <small className="v3113-group-badge">{groupByTeam.get(match.homeTeamCode) ?? "Grupo"}</small> : null}
+                      {match.leyendasDisplayNumber ? <small className="v3113-group-badge">{leyendasDisplayLabel(match.leyendasDisplayNumber,match.leyendasOfficialNumber)}</small> : isGroupCompetition && !isLeyendasKnockoutRound(effectiveResultsRound) ? <small className="v3113-group-badge">{groupByTeam.get(match.homeTeamCode) ?? "Grupo"}</small> : null}
                       <span className="v3113-result-team is-away">
                         <Image
                           src={getClubLogo(match.awayTeamCode)}
@@ -1890,7 +1897,7 @@ export default function CompetitionDetailHub({
                 </div>
               </div>
 
-              {isGroupCompetition ? (
+              {isGroupCompetition && !isLeyendasKnockoutRound(effectiveResultsRound) ? (
                 <div className="v3126-groups-results">
                   {groupStandings.map((group) => {
                     const groupMatches = filteredResultsMatches.filter(
@@ -2095,7 +2102,7 @@ export default function CompetitionDetailHub({
             <section className="v3110-main">
               <div className="v3110-heading"><div><h2>{selectedRound?.name ?? "Jornada"}</h2><p>{formatRoundDates(selectedRound)}</p></div><span>{selectedRoundMatches.filter(m=>m.status==="PLAYED").length}/{selectedRoundMatches.length} disputados</span></div>
 
-              {isGroupCompetition ? (
+              {isGroupCompetition && !isLeyendasKnockoutRound(selectedRound) ? (
                 <div className="v3126-calendar-groups">
                   {groupStandings.map((group) => {
                     const groupMatches = selectedRoundMatches.filter(
@@ -2116,7 +2123,7 @@ export default function CompetitionDetailHub({
                           {groupMatches.length ? groupMatches.map((match)=>{
                             const played=match.status==="PLAYED"&&match.homeScore!==null&&match.awayScore!==null;
                             return <Link href={`/partidos/${match.id}`} className={`v3110-fixture ${played?"is-played":"is-next"}`} key={match.id}>
-                              <span className="v3110-date">{formatCalendarMatchDate(match)}</span>
+                              <span className="v3110-date">{match.leyendasDisplayNumber && <b className="leyendas-octavos-label">{leyendasDisplayLabel(match.leyendasDisplayNumber,match.leyendasOfficialNumber)}</b>}{formatCalendarMatchDate(match)}</span>
                               <span className="v3110-home"><b>{getClubName(match.homeTeamCode)}</b><Image src={getClubLogo(match.homeTeamCode)} alt="" width={30} height={30}/></span>
                               <strong className="v3110-score">{played?`${match.homeScore} - ${match.awayScore}`:"VS"}</strong>
                               <span className="v3110-away"><Image src={getClubLogo(match.awayTeamCode)} alt="" width={30} height={30}/><b>{getClubName(match.awayTeamCode)}</b></span>
@@ -2133,7 +2140,7 @@ export default function CompetitionDetailHub({
                   {selectedRoundMatches.map((match)=>{
                     const played=match.status==="PLAYED"&&match.homeScore!==null&&match.awayScore!==null;
                     return <Link href={`/partidos/${match.id}`} className={`v3110-fixture ${played?"is-played":"is-next"}`} key={match.id}>
-                      <span className="v3110-date">{formatCalendarMatchDate(match)}</span>
+                      <span className="v3110-date">{match.leyendasDisplayNumber && <b className="leyendas-octavos-label">{leyendasDisplayLabel(match.leyendasDisplayNumber,match.leyendasOfficialNumber)}</b>}{formatCalendarMatchDate(match)}</span>
                       <span className="v3110-home"><b>{getClubName(match.homeTeamCode)}</b><Image src={getClubLogo(match.homeTeamCode)} alt="" width={30} height={30}/></span>
                       <strong className="v3110-score">{played?`${match.homeScore} - ${match.awayScore}`:"VS"}</strong>
                       <span className="v3110-away"><Image src={getClubLogo(match.awayTeamCode)} alt="" width={30} height={30}/><b>{getClubName(match.awayTeamCode)}</b></span>
@@ -2917,7 +2924,7 @@ function MatchList({ matches, results }: { matches: Match[]; results: boolean })
             <Team code={match.homeTeamCode} />
             <strong className="v311-score">
               {hasResult && results
-                ? `${match.homeScore} - ${match.awayScore}`
+                ? `${match.homeScore} - ${match.awayScore}${match.homeNoShow && match.awayNoShow ? " (NP)" : ""}`
                 : "-"}
             </strong>
             <Team code={match.awayTeamCode} away />
@@ -3059,7 +3066,7 @@ function FormDots({ teamCode, matches }: { teamCode: string; matches: Match[] })
         const home = match.homeTeamCode === teamCode;
         const gf = home ? match.homeScore ?? 0 : match.awayScore ?? 0;
         const ga = home ? match.awayScore ?? 0 : match.homeScore ?? 0;
-        const code = gf > ga ? "V" : gf === ga ? "E" : "D";
+        const code = match.homeNoShow && match.awayNoShow ? "D" : gf > ga ? "V" : gf === ga ? "E" : "D";
         return <i key={match.id} className={`is-${code.toLowerCase()}`}>{code}</i>;
       })}
     </span>
@@ -3092,6 +3099,11 @@ function RankingPanel({
 
 
 
+function compareRoundResults(a:Match,b:Match) {
+  if(a.leyendasDisplayNumber && b.leyendasDisplayNumber) return a.leyendasDisplayNumber-b.leyendasDisplayNumber;
+  return matchDate(a).localeCompare(matchDate(b));
+}
+
 function ResultsRoundBlock({
   round,
   matches,
@@ -3117,6 +3129,7 @@ function ResultsRoundBlock({
               key={match.id}
             >
               <span className="v3112-match-date">
+                {match.leyendasDisplayNumber && <b className="leyendas-octavos-label">{leyendasDisplayLabel(match.leyendasDisplayNumber,match.leyendasOfficialNumber)}</b>}
                 {formatResultsMatchDate(match)}
               </span>
 
@@ -3131,7 +3144,7 @@ function ResultsRoundBlock({
               </span>
 
               <strong className="v3112-result-score">
-                {match.homeScore} - {match.awayScore}
+                {match.homeScore} - {match.awayScore}{match.homeNoShow && match.awayNoShow ? " (NP)" : ""}
               </strong>
 
               <span className="v3112-result-away">
@@ -3196,6 +3209,7 @@ function formatResultsMatchDate(match: Match) {
 }
 
 function resultHighlightText(match: Match) {
+  if (match.homeNoShow && match.awayNoShow) return "Doble NP: 0 puntos para ambos equipos.";
   const home = match.homeScore ?? 0;
   const away = match.awayScore ?? 0;
   const margin = Math.abs(home - away);
@@ -3562,6 +3576,10 @@ function buildStandingsForTeams(
     away.goalsFor += match.awayScore;
     away.goalsAgainst += match.homeScore;
 
+    if (match.homeNoShow && match.awayNoShow) {
+      home.lost += 1; away.lost += 1;
+      continue;
+    }
     if (match.homeScore > match.awayScore) {
       home.won += 1;
       away.lost += 1;
@@ -3594,6 +3612,7 @@ function buildStandingsForTeams(
       homeScore: match.homeScore,
       awayScore: match.awayScore,
       status: match.status,
+      homeNoShow: Boolean(match.homeNoShow), awayNoShow: Boolean(match.awayNoShow),
     })),
     {
       win: competition.pointsWin,
@@ -3693,6 +3712,7 @@ function buildSplitStandings(
     row.goalsFor += goalsFor;
     row.goalsAgainst += goalsAgainst;
 
+    if (match.homeNoShow && match.awayNoShow) { row.lost += 1; continue; }
     if (goalsFor > goalsAgainst) {
       row.won += 1;
       row.points += competition.pointsWin;
@@ -3719,6 +3739,7 @@ function buildSplitStandings(
       homeScore: match.homeScore,
       awayScore: match.awayScore,
       status: match.status,
+      homeNoShow: Boolean(match.homeNoShow), awayNoShow: Boolean(match.awayNoShow),
     })),
     { win: competition.pointsWin, draw: competition.pointsDraw, loss: competition.pointsLoss }
   ).map((row, index) => ({ ...row, position: index + 1 }));
@@ -3814,7 +3835,7 @@ function buildStandingStreaks(rows: Standing[], matches: Match[]) {
         const gf = home ? match.homeScore ?? 0 : match.awayScore ?? 0;
         const ga = home ? match.awayScore ?? 0 : match.homeScore ?? 0;
 
-        if (gf > ga) {
+        if (match.homeNoShow && match.awayNoShow) { currentWin = 0; currentUnbeaten = 0; } else if (gf > ga) {
           currentWin += 1;
           currentUnbeaten += 1;
         } else if (gf === ga) {
@@ -4745,7 +4766,7 @@ function bestUnbeatenRun(teams: string[], matches: Match[]) {
       const home = match.homeTeamCode === teamCode;
       const gf = home ? match.homeScore ?? 0 : match.awayScore ?? 0;
       const ga = home ? match.awayScore ?? 0 : match.homeScore ?? 0;
-      if (gf >= ga) {
+      if (!(match.homeNoShow && match.awayNoShow) && gf >= ga) {
         current += 1;
         max = Math.max(max, current);
       } else {

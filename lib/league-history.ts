@@ -449,6 +449,7 @@ export async function getLeagueHistoryData(): Promise<LeagueHistoryData> {
         away.gf += as;
         away.ga += hs;
 
+        if (match.home_no_show && match.away_no_show) continue;
         if (hs > as) {
           home.points += competition.points_win;
           away.points += competition.points_loss;
@@ -474,6 +475,7 @@ export async function getLeagueHistoryData(): Promise<LeagueHistoryData> {
           homeScore: match.home_score,
           awayScore: match.away_score,
           status: match.status,
+          homeNoShow: Boolean(match.home_no_show), awayNoShow: Boolean(match.away_no_show),
         })),
         { win: competition.points_win, draw: competition.points_draw, loss: competition.points_loss }
       )[0]?.teamCode;

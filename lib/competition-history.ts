@@ -640,6 +640,7 @@ function buildEditionStandings(
     away.goalsFor += match.away_score;
     away.goalsAgainst += match.home_score;
 
+    if (match.home_no_show && match.away_no_show) { home.lost += 1; away.lost += 1; continue; }
     if (match.home_score > match.away_score) {
       home.won += 1;
       away.lost += 1;
@@ -672,6 +673,7 @@ function buildEditionStandings(
       homeScore: match.home_score,
       awayScore: match.away_score,
       status: match.status,
+      homeNoShow: Boolean(match.home_no_show), awayNoShow: Boolean(match.away_no_show),
     })),
     { win: competition.points_win, draw: competition.points_draw, loss: competition.points_loss }
   ).map((row, index) => ({ ...row, position: index + 1 }));

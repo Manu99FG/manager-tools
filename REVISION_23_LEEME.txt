@@ -1,0 +1,16 @@
+ESMS MANAGER — REVISIÓN 23
+Único cambio funcional respecto a R22:
+- Restaurada app/alineaciones/page.tsx exactamente desde el ZIP
+  RECUPERAR CREADOR DE ALINEACIONES.zip. Se elimina el aviso de mantenimiento
+  y vuelve la pantalla original con cargar, comprobar y crear alineaciones.
+- Se conserva el creador de R22 (idéntico al adjunto salvo la clave v2 de
+  almacenamiento de posiciones), así como toda la integración actual con
+  Dropbox, Supabase y el envío de alineaciones.
+- /creador sigue redirigiendo a /alineaciones#crear.
+- No se modifica la clasificación automática ni el orden de octavos.
+- No hay cambios SQL. No es necesario ejecutar otra migración si R21 ya
+  está instalada; se conserva el SQL anterior sin cambios.
+- La página necesita la configuración existente de Dropbox y Supabase.
+  No se han utilizado credenciales ni servicios de producción.
+
+Verificación: npm run build completado correctamente, ruta /alineaciones dinámica.
