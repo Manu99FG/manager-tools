@@ -1,3 +1,4 @@
+import { isEuropeanCup } from "@/lib/european-sync";
 import { isLeyendasName, syncLeyendasAfterMatch } from "@/lib/leyendas-sync";
 import {
   NextResponse,
@@ -282,10 +283,10 @@ export async function POST(
     const { data: competition, error: competitionError } = await supabase
       .from("competitions").select("name").eq("id", match.competition_id).single();
     if (competitionError) throw competitionError;
-    if (isLeyendasName(competition.name)) {
+    if (isLeyendasName(competition.name) || isEuropeanCup(competition.name)) {
       // La reimportación de Leyendas es atómica: si falla algo, también se
       // conservan las estadísticas anteriores del mismo partido.
-      const { error: importError } = await supabase.rpc("leyendas_r20_import", {
+      const { error: importError } = await supabase.rpc(isEuropeanCup(competition.name) ? "european_r27_import" : "leyendas_r20_import", {
         p_match_id: matchId,
         p_home: match.home_team_code,
         p_away: match.away_team_code,

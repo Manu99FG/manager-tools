@@ -1,3 +1,4 @@
+import { getEuropeanPodiums } from "@/lib/european-sync";
 import { notFound } from "next/navigation";
 
 import CompetitionDetailHub from "@/components/CompetitionDetailHub";
@@ -42,6 +43,7 @@ export default async function CompetitionPage({ params, searchParams }: PageProp
   const { rankings, disciplineByMatch } = statistics;
 
   if (!data) notFound();
+  const europeanChampion = (await getEuropeanPodiums([data.competition])).get(id)?.champion ?? null;
 
   const playerIds = Array.from(
     new Set(
@@ -160,6 +162,7 @@ export default async function CompetitionPage({ params, searchParams }: PageProp
         pointsWin: data.competition.points_win,
         pointsDraw: data.competition.points_draw,
         pointsLoss: data.competition.points_loss,
+        europeanChampion,
       }}
       teams={data.teams.map((team) => team.team_code)}
       standings={data.standings}

@@ -1,3 +1,4 @@
+import { getEuropeanState, isEuropeanCup, type EuropeanState } from "@/lib/european-sync";
 import { getLeyendasState, isLeyendasName, type LeyendasSyncState } from "@/lib/leyendas-sync";
 import {
   notFound,
@@ -60,8 +61,16 @@ export default async function AdminCompetitionPage({
     }
   }
 
+  let europeanState: EuropeanState | null = null;
+  let europeanError: string | undefined;
+  if (isEuropeanCup(data.competition.name)) {
+    try { europeanState = await getEuropeanState(id); }
+    catch (e) { europeanError = "No se pudo consultar la clasificación europea. Comprueba la migración R27."; console.error(e); }
+  }
   return (
     <CompetitionMatchAdmin
+      europeanState={europeanState}
+      europeanError={europeanError}
       leyendasState={leyendasState}
       leyendasStateError={leyendasStateError}
       data={

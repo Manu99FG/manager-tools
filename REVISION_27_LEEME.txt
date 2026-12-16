@@ -1,0 +1,32 @@
+REVISIÓN 27 — Clasificación automática europea
+Base: revisión 26 (incluye doble NP y creador de alineaciones sin envío).
+
+Champions League, Conference League, Copa Intertoto:
+- Los cuartos y semifinales se resuelven cuando se registran IDA Y VUELTA.
+- Goles acumulados de ambas piernas, SIN regla de gol visitante.
+- Si el global es igual, en Administración de la competición aparece
+  «Desempates oficiales»: confirmar el ganador de penaltis u otro desempate.
+- La final es a partido único. Su ganador se muestra como campeón.
+- Los resultados manuales, NP y los archivos STT disparan el cálculo en Supabase.
+- Se recuperan automáticamente los resultados previos de ediciones ACTIVAS
+  al ejecutar el SQL. No es necesario pulsar «Recuperar cruces».
+- Se conservan IDs, fechas, localías, marcadores y estadísticas. No se recrean
+  partidos. Solo se reemplazan plazas en partidos pendientes sin datos ESMS.
+- Para los cuartos ya inscritos, la numeración se recupera del grupo de origen
+  (B-A, A-B, D-C, C-D), conforme al cuadro oficial. Si la identidad no puede
+  verificarse o la siguiente ronda ya está disputada, se informa en el panel
+  y se conserva la rama afectada. Otras ramas pueden continuar.
+- No se cambia automáticamente el estado administrativo de la competición.
+
+INSTALACIÓN:
+1. Verificar el proyecto Supabase y hacer copia de seguridad.
+2. Ejecutar sql/35-revision-27-europeas-automaticas.sql (requiere R26 y sus
+   migraciones previas instaladas). El SQL incluye la recuperación de cruces.
+3. Desplegar R27 en el mismo proyecto Vercel. No ejecutar SQL antiguos encima.
+4. Si aparece «identidad del cruce no inequívoca», revisar los grupos originales
+   de Copa Intercontinental y los partidos de ida/vuelta sin regenerar calendario.
+
+Pruebas: PostgreSQL local con tres competiciones, recuperación previa,
+global empatado sin gol visitante, decisiones manuales, final, STT/NP,
+protección de partidos ya jugados y regresión de Leyendas y doble NP.
+No se ha conectado ni modificado producción.

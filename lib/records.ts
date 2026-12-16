@@ -1,3 +1,4 @@
+import { getEuropeanPodiums } from "@/lib/european-sync";
 import { getSupabaseAdmin } from "@/lib/supabase-admin";
 import { rankStandings } from "@/lib/standings-ranking";
 
@@ -130,6 +131,7 @@ export async function getRecordsData(): Promise<RecordsData> {
   const played = matches.filter(isPlayed);
   const stats = await loadStats(played.map((m) => m.id));
 
+  const europeanPodiums = await getEuropeanPodiums(competitions);
   const editionData = competitions.map((competition) =>
     buildEdition(
       competition,
@@ -137,7 +139,8 @@ export async function getRecordsData(): Promise<RecordsData> {
       teams.filter((t) => t.competition_id === competition.id),
       rounds.filter((r) => r.competition_id === competition.id),
       matches.filter((m) => m.competition_id === competition.id),
-      stats
+      stats,
+      europeanPodiums.get(competition.id)?.champion ?? null
     )
   );
 
@@ -178,7 +181,8 @@ function buildEdition(
   teams: Team[],
   rounds: Round[],
   matches: Match[],
-  allStats: Stat[]
+  allStats: Stat[],
+  europeanChampion: string | null = null
 ) {
   const played = matches.filter(isPlayed);
   const table = new Map<string, {
@@ -278,6 +282,7 @@ function buildEdition(
     played,
     playerSeason,
     finals,
+    europeanChampion,
   };
 }
 
@@ -456,6 +461,7 @@ function getChampion(edition: ReturnType<typeof buildEdition>) {
     return edition.standings[0]?.teamCode ?? null;
   }
 
+  if (edition.europeanChampion) return edition.europeanChampion;
   const final = edition.finals.at(-1);
   if (!final || final.home_score === final.away_score) return null;
 

@@ -1,3 +1,4 @@
+import { getEuropeanState, isEuropeanCup } from "@/lib/european-sync";
 import { getSupabaseAdmin } from "@/lib/supabase-admin";
 
 export const isLeyendasName = (name: string) => name.trim().toLocaleLowerCase("es") === "copa de leyendas";
@@ -38,6 +39,11 @@ export async function syncLeyendasAfterMatch(matchId: string): Promise<{leyendas
     if (error) throw error;
     const {data:competition,error:compError} = await supabase.from("competitions").select("name").eq("id",data.competition_id).single();
     if (compError) throw compError;
+    if (isEuropeanCup(competition.name)) {
+      const state = await getEuropeanState(data.competition_id);
+      if (!state) return {leyendasNotice:"Resultado guardado. No se encontró el estado europeo; comprueba la migración R27."};
+      return {leyendasNotice:(state.has_error ? "Resultado guardado; incidencia de clasificación. " : "Clasificación automática de " + competition.name + ". ") + state.updated + " partidos actualizados. " + state.notice};
+    }
     if (!isLeyendasName(competition.name)) return {};
     const state = await getLeyendasState(data.competition_id);
     if (!state) return {leyendasNotice:"Resultado guardado. No se encontró el estado del trigger R21; comprueba la migración SQL."};
@@ -45,6 +51,6 @@ export async function syncLeyendasAfterMatch(matchId: string): Promise<{leyendas
       state.updated + " cruces actualizados. " + state.notice};
   } catch (error) {
     console.error("Consulta de la clasificación automática:",error);
-    return {leyendasNotice:"Resultado guardado. No se pudo consultar la clasificación automática de Copa de Leyendas: " + description(error)};
+    return {leyendasNotice:"Resultado guardado. No se pudo consultar la clasificación automática: " + description(error)};
   }
 }

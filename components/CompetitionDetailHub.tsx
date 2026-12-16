@@ -24,6 +24,7 @@ type Competition = {
   pointsWin: number;
   pointsDraw: number;
   pointsLoss: number;
+  europeanChampion?: string | null;
 };
 
 type IntegratedHistoryMatchRecord = {
@@ -1174,6 +1175,7 @@ export default function CompetitionDetailHub({
           </p>
 
           <div className="v311-hero-meta">
+            {competition.europeanChampion && <HeroMeta value={getClubName(competition.europeanChampion)} label="Campeón" icon="trophy" />}
             <HeroMeta value={teams.length} label="Equipos" icon="trophy" />
             <HeroMeta value={rounds.length} label={format.unit} icon="calendar" />
             <HeroMeta

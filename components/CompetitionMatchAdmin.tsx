@@ -26,6 +26,8 @@ import { leyendasDisplayLabel } from "@/lib/leyendas-display-order";
 
 type CompetitionWithSeason = Competition & { season: Season | null };
 type Props = {
+  europeanState?: import("@/lib/european-sync").EuropeanState | null;
+  europeanError?: string;
   leyendasState?: import("@/lib/leyendas-sync").LeyendasSyncState | null;
   leyendasStateError?: string;
   data: {
@@ -68,7 +70,7 @@ const TYPE_LABEL: Record<Competition["type"], string> = {
   SUPERCUP: "Supercopa",
 };
 
-export default function CompetitionMatchAdmin({ data, leyendasState, leyendasStateError }: Props) {
+export default function CompetitionMatchAdmin({ data, leyendasState, leyendasStateError, europeanState, europeanError }: Props) {
   const router = useRouter();
   const {
     competition,
@@ -129,6 +131,7 @@ export default function CompetitionMatchAdmin({ data, leyendasState, leyendasSta
   const [simulateBusy, setSimulateBusy] = useState(false);
   const [rebalanceBusy, setRebalanceBusy] = useState(false);
   const [leyendasBusy, setLeyendasBusy] = useState(false);
+  const isEuropean = ["champions league","conference league","copa intertoto","intertoto"].includes(competition.name.trim().toLocaleLowerCase("es"));
   const isLeyendas = competition.name.trim().toLocaleLowerCase("es") === "copa de leyendas";
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -221,7 +224,7 @@ export default function CompetitionMatchAdmin({ data, leyendasState, leyendasSta
     setError(null);
     setMessage(null);
     try {
-      const response = await fetch("/api/admin/leyendas-sync", {
+      const response = await fetch(isEuropean ? "/api/admin/european-sync" : "/api/admin/leyendas-sync", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ competitionId: competition.id }),
@@ -235,6 +238,19 @@ export default function CompetitionMatchAdmin({ data, leyendasState, leyendasSta
     } catch (e) {
       setError(e instanceof Error ? e.message : "Error de sincronización.");
     } finally { setLeyendasBusy(false); }
+  }
+
+  async function saveEuropeanWinner(decision: import("@/lib/european-sync").EuropeanDecision, winnerTeamCode: string) {
+    if (!window.confirm("¿Confirmar el vencedor oficial: " + getClubName(winnerTeamCode) + "?")) return;
+    setLeyendasBusy(true); setError(null); setMessage(null);
+    try {
+      const response = await fetch("/api/admin/european-sync", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({competitionId:competition.id, stage:decision.stage, tie:decision.tie, signature:decision.signature, winnerTeamCode})});
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error ?? "No se pudo confirmar el vencedor.");
+      if (result.has_error) setError(result.notice); else setMessage("Vencedor confirmado. " + (result.notice ?? ""));
+      router.refresh();
+    } catch (e) { setError(e instanceof Error ? e.message : "Error desconocido."); }
+    finally { setLeyendasBusy(false); }
   }
 
   async function saveOfficialWinner(match: CompetitionMatch, winnerTeamCode: string) {
@@ -354,12 +370,21 @@ export default function CompetitionMatchAdmin({ data, leyendasState, leyendasSta
         </div>
       </section>
 
-      {isLeyendas && <section className="manage-comp-card">
+      {(isLeyendas || isEuropean) && <section className="manage-comp-card">
         <div className="manage-comp-section-head"><div><h2>Clasificación automática</h2><p>La base de datos actualiza los cruces al guardar resultados. Usa la recuperación manual solo si necesitas revisar una incidencia.</p></div>
         <button type="button" disabled={leyendasBusy} onClick={syncLeyendas}>{leyendasBusy ? "Sincronizando…" : "Recuperar cruces"}</button></div>
       </section>}
       {isLeyendas && leyendasStateError && <div className="manage-comp-notice is-error">{leyendasStateError}</div>}
       {isLeyendas && leyendasState?.notice && <div className={`manage-comp-notice ${leyendasState.has_error ? "is-error" : "is-success"}`}>{leyendasState.notice}</div>}
+      {isEuropean && europeanError && <div className="manage-comp-notice is-error">{europeanError}</div>}
+      {isEuropean && europeanState?.notice && <div className={`manage-comp-notice ${europeanState.has_error ? "is-error" : "is-success"}`}>{europeanState.notice}</div>}
+      {isEuropean && !!europeanState?.decisions?.length && <section className="manage-comp-card">
+        <h2>Desempates oficiales</h2>
+        {europeanState.decisions.map(d => <div key={d.stage + d.tie} className="manage-comp-import-row">
+          <span>{d.stage === "QUARTERFINAL" ? "Cuartos" : d.stage === "SEMIFINAL" ? "Semifinal" : "Final"} {d.tie}: {getClubName(d.home)} {d.homeGoals}–{d.awayGoals} {getClubName(d.away)} {d.winner ? " · Vencedor: " + getClubName(d.winner) : " · Pendiente"}</span>
+          {[d.home,d.away].map(code => <button key={code} type="button" disabled={leyendasBusy || code === d.winner} onClick={() => saveEuropeanWinner(d,code)}>{getClubName(code)}</button>)}
+        </div>)}
+      </section>}
       {message ? <div className="manage-comp-notice is-success">{message}</div> : null}
       {error ? <div className="manage-comp-notice is-error">{error}</div> : null}
 

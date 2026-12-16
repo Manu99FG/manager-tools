@@ -1,3 +1,4 @@
+import { getEuropeanPodiums } from "@/lib/european-sync";
 import { getSupabaseAdmin } from "@/lib/supabase-admin";
 import { rankStandings } from "@/lib/standings-ranking";
 import {
@@ -405,6 +406,7 @@ export async function getLeagueHistoryData(): Promise<LeagueHistoryData> {
   // si el equipo del jugador fue campeón y participó en esa competición,
   // se suma 1 título.
   const championByCompetition = new Map<string, string>();
+  const europeanPodiums = await getEuropeanPodiums(competitions);
 
   for (const competition of competitions.filter(
     (competition) => competition.status === "FINISHED"
@@ -413,6 +415,8 @@ export async function getLeagueHistoryData(): Promise<LeagueHistoryData> {
       (match) => match.competition_id === competition.id
     );
 
+    const europeanChampion = europeanPodiums.get(competition.id)?.champion;
+    if (europeanChampion) { championByCompetition.set(competition.id,europeanChampion); continue; }
     if (competition.type === "LEAGUE") {
       const teamCodes = teams
         .filter((team) => team.competition_id === competition.id)

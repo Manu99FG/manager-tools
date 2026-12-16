@@ -1,3 +1,4 @@
+import { getEuropeanPodiums } from "@/lib/european-sync";
 import { getSupabaseAdmin } from "@/lib/supabase-admin";
 import { rankStandings } from "@/lib/standings-ranking";
 
@@ -181,6 +182,7 @@ export async function getCompetitionHistoryPreview(
   if (competitions.length === 0) return [];
 
   const competitionIds = competitions.map((row) => row.id);
+  const europeanPodiums = await getEuropeanPodiums(competitions);
 
   const [
     { data: teamsData, error: teamsError },
@@ -230,11 +232,11 @@ export async function getCompetitionHistoryPreview(
         championTeamCode:
           competition.type === "LEAGUE"
             ? standings[0]?.teamCode ?? null
-            : null,
+            : europeanPodiums.get(competition.id)?.champion ?? null,
         runnerUpTeamCode:
           competition.type === "LEAGUE"
             ? standings[1]?.teamCode ?? null
-            : null,
+            : europeanPodiums.get(competition.id)?.runner_up ?? null,
         thirdTeamCode:
           competition.type === "LEAGUE"
             ? standings[2]?.teamCode ?? null
@@ -294,6 +296,7 @@ export async function getCompetitionHistory(
   }
 
   const competitionIds = competitions.map((row) => row.id);
+  const europeanPodiums = await getEuropeanPodiums(competitions);
 
   const [
     { data: teamsData, error: teamsError },
@@ -367,12 +370,12 @@ export async function getCompetitionHistory(
     const champion =
       finished && competition.type === "LEAGUE"
         ? standings[0]?.teamCode ?? null
-        : null;
+        : finished ? europeanPodiums.get(competition.id)?.champion ?? null : null;
 
     const runnerUp =
       finished && competition.type === "LEAGUE"
         ? standings[1]?.teamCode ?? null
-        : null;
+        : finished ? europeanPodiums.get(competition.id)?.runner_up ?? null : null;
 
     const third =
       finished && competition.type === "LEAGUE"
@@ -446,6 +449,9 @@ export async function getCompetitionHistory(
         if (row.position === 1) historical.titles += 1;
         if (row.position === 2) historical.runnerUp += 1;
         if (row.position === 3) historical.thirdPlaces += 1;
+      } else if (finished) {
+        if (row.teamCode === champion) historical.titles += 1;
+        if (row.teamCode === runnerUp) historical.runnerUp += 1;
       }
     }
   }
