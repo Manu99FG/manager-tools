@@ -368,7 +368,7 @@ export default function FootballPitch({
           flex
           items-center
           justify-evenly
-          px-6
+          px-2
         "
         style={{ top }}
       >
@@ -381,6 +381,7 @@ export default function FootballPitch({
                 relative
                 flex
                 w-[110px]
+                min-w-0
                 flex-col
                 items-center
                 text-center

@@ -3,6 +3,8 @@ export const VALID_POSITIONS = new Set(["GK", "DF", "DM", "MF", "AM", "FW"]);
 const ACTION_ARGUMENTS = new Map<string, number>([["SUB", 3], ["TACTIC", 1], ["CHANGEPOS", 2], ["CHANGEAGG", 1]]);
 const NUMERIC_CONDITIONS = new Set(["MIN", "SCORE", "SHOTS"]);
 const POSITION_CONDITIONS = new Set(["RED", "YELLOW", "INJURED"]);
+// Referencias numéricas de la alineación: 1–11 titulares y 12–16 suplentes.
+export const EVENT_PLAYER_NUMBERS = Array.from({ length: 16 }, (_, index) => String(index + 1));
 const OPERATORS = new Set(["=", "<=", ">="]);
 
 export type OriginalLeague = { [key: string]: number };
@@ -117,7 +119,7 @@ export function validateOriginalTeamsheet({ teamsheetText, roster, rosterTeam = 
   const tactic = tokens[1].text.toUpperCase();
   const extendedPositions = originalAtoi(league.Positions ?? "0") !== 0;
   const validPositions = extendedPositions ? VALID_POSITIONS : new Set(["GK", "DF", "MF", "FW"]);
-  const validConditionPositions = new Set([...validPositions, "OGK", "ODF", "OMF", "OFW", "OPL", ...(extendedPositions ? ["ODM", "OAM"] : [])]);
+  const validConditionPositions = new Set([...validPositions, "OGK", "ODF", "OMF", "OFW", "OPL", ...(extendedPositions ? ["ODM", "OAM"] : []), ...EVENT_PLAYER_NUMBERS]);
   const validTactics = new Set(["N", "D", "A", "P", "C", "L", "T"]);
   if (originalAtoi(league.Tactic_7 ?? "0") !== 0) validTactics.add("E");
   if (rosterTeam !== null && team.toLowerCase() !== String(rosterTeam).toLowerCase()) return failure("OPEN_ROSTER", "Error. Failed to open roster", tokens[0].physicalLine);

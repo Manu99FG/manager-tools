@@ -8641,3 +8641,98 @@ body{
 }
 .competition-tie .leyendas-octavos-label { margin-bottom:2px; }
 .v3110-date .leyendas-octavos-label,.v3112-match-date .leyendas-octavos-label { font-size:10px; }
+
+/* R28 — alineaciones: el ancho disponible del componente decide la distribución,
+   no el ancho de la pantalla (que incluye la barra lateral). */
+.sht-creator-shell {
+  width: 100%;
+  min-width: 0;
+  container: sht-creator / inline-size;
+}
+.sht-creator-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+}
+.sht-creator-controls {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+.sht-creator-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  align-items: end;
+}
+.sht-creator-fields > div,
+.sht-creator-fields select {
+  min-width: 0;
+  max-width: 100%;
+}
+.sht-creator-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 12px;
+}
+.sht-creator-actions > :is(button,label) {
+  flex: 0 1 auto;
+  max-width: 100%;
+}
+.sht-creator-roster,
+.sht-creator-side {
+  min-width: 0;
+  max-width: 100%;
+}
+.sht-creator-roster {
+  border-bottom: 1px solid var(--mt-line);
+}
+.sht-roster-scroll {
+  width: 100%;
+  max-width: 100%;
+  max-height: clamp(320px, 66vh, 760px);
+  overflow: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: auto;
+}
+.sht-roster-table {
+  min-width: 680px;
+}
+.sht-roster-table :is(th,td) {
+  padding-inline: 5px;
+}
+.sht-roster-table td:not(:nth-child(3)) {
+  white-space: nowrap;
+}
+.sht-roster-table td:nth-child(3) {
+  min-width: 126px;
+  overflow-wrap: anywhere;
+}
+.sht-roster-table thead {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--mt-surface);
+  box-shadow: 0 1px 0 var(--mt-line);
+}
+/* Nunca invadir la plantilla con el contenido de pestañas. */
+.sht-creator-side > div:last-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+@container sht-creator (min-width: 480px) {
+  .sht-creator-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container sht-creator (min-width: 760px) {
+  .sht-creator-fields { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@container sht-creator (min-width: 1030px) {
+  .sht-creator-grid { grid-template-columns: minmax(690px, 1fr) minmax(330px, .48fr); }
+  .sht-creator-roster { border-bottom: 0; border-right: 1px solid var(--mt-line); }
+}
+.sht-creator-side { container: sht-side / inline-size; }
+.sht-creator-side :is(select,input,textarea) { min-width: 0; max-width: 100%; }
+@container sht-side (max-width: 440px) {
+  .sht-change-responsive { grid-template-columns: minmax(0, 1fr); }
+  .sht-change-responsive > div { min-width: 0; }
+}

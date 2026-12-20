@@ -239,11 +239,11 @@ export default function ManualShtChecker({
         <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div>
             <h2 className="font-black text-[var(--mt-text)]">
-              Comprobador original
+              Comprobador ESMS
             </h2>
 
             <p className="mt-1 text-xs leading-5 text-[var(--mt-muted)]">
-              Importa el archivo escrito a mano o pega su contenido. La validación reproduce el código del checker original que has facilitado.
+              Importa el archivo escrito a mano o pega su contenido. El comprobador de Manager Tools admite posiciones y números del 1 al 16 en RED, YELLOW e INJURED.
             </p>
           </div>
 
@@ -430,7 +430,7 @@ TACTIC A IF SCORE <= -1`}
           {result.valid ? (
             <div className="p-5">
               <div className="text-sm font-black text-emerald-700">
-                ✓ ALINEACIÓN VÁLIDA
+                ✓ ALINEACIÓN VÁLIDA EN MANAGER TOOLS
               </div>
 
               <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">

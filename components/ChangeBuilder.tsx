@@ -4,6 +4,7 @@ import {
   useMemo,
   useState,
 } from "react";
+import { EVENT_PLAYER_NUMBERS } from "@/lib/original-sht-checker";
 
 /* =========================================================
    TIPOS
@@ -151,22 +152,14 @@ const POSITION_REFERENCES = [
   "OPL",
 ];
 
-const PLAYER_NUMBERS =
-  Array.from(
-    { length: 16 },
-    (_, index) =>
-      String(index + 1)
-  );
+const PLAYER_NUMBERS = EVENT_PLAYER_NUMBERS;
 
 const POSITION_OR_NUMBER_REFERENCES = [
   ...POSITIONS,
   ...PLAYER_NUMBERS,
 ];
 
-const EVENT_REFERENCES = [
-  ...POSITION_REFERENCES,
-  ...PLAYER_NUMBERS,
-];
+
 
 /* =========================================================
    COMPONENTE
@@ -803,16 +796,16 @@ export default function ChangeBuilder({
           -
         </option>
 
-        {EVENT_REFERENCES.map(
-          (value) => (
-            <option
-              key={value}
-              value={value}
-            >
-              {value}
-            </option>
-          )
-        )}
+        <optgroup label="Posición">
+          {POSITION_REFERENCES.map((value) => (
+            <option key={value} value={value}>{value}</option>
+          ))}
+        </optgroup>
+        <optgroup label="Número en la alineación">
+          {PLAYER_NUMBERS.map((value) => (
+            <option key={value} value={value}>{value}</option>
+          ))}
+        </optgroup>
       </select>
     );
   }
@@ -917,6 +910,7 @@ export default function ChangeBuilder({
             p-4
 
             sm:grid-cols-3
+            sht-change-responsive
           "
         >
           <div>
@@ -1124,6 +1118,7 @@ export default function ChangeBuilder({
             p-4
 
             sm:grid-cols-2
+            sht-change-responsive
           "
         >
           <div>
@@ -1374,6 +1369,7 @@ export default function ChangeBuilder({
                     p-3
 
                     sm:grid-cols-[130px_90px_minmax(0,1fr)_40px]
+            sht-change-responsive
                     sm:items-center
                   "
                 >

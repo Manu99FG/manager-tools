@@ -2033,7 +2033,7 @@ export default function ShtCreator({
           : "";
 
       alert(
-        "No se ha descargado el archivo porque la alineación generada no es válida para el simulador.\n\n" +
+        "No se ha descargado el archivo porque la alineación no supera la validación de Manager Tools.\n\n" +
           result.error.message +
           lineText
       );
@@ -2050,7 +2050,7 @@ export default function ShtCreator({
       title: "Archivo generado",
       detail:
         selectedTeam.toUpperCase() +
-        "sht.txt se ha descargado en formato válido para el simulador.",
+        "sht.txt se ha descargado tras superar la validación de Manager Tools.",
     });
   }
 
@@ -2059,55 +2059,19 @@ export default function ShtCreator({
   ======================================================= */
 
   return (
-    <div
-      className="
-        grid
-        min-h-[720px]
-        grid-cols-1
-        overflow-hidden
-        rounded-xl
-        border
-        border-[var(--mt-line)]
-        bg-[var(--mt-surface)]
-
-        xl:grid-cols-[minmax(0,1.55fr)_minmax(420px,1fr)]
-      "
-    >
-      {/* ===================================================
-          PANEL IZQUIERDO
-      =================================================== */}
-
-      <div
-        className="
-          min-w-0
-          border-b
-          border-[var(--mt-line)]
-
-          xl:border-b-0
-          xl:border-r
-        "
-      >
+    <div className="sht-creator-shell">
+      <div className="sht-creator-grid rounded-xl border border-[var(--mt-line)] bg-[var(--mt-surface)]">
         {/* CONTROLES */}
 
         <div
           className="
+            sht-creator-controls
             border-b
             border-[var(--mt-line)]
             p-4
           "
         >
-          <div
-            className="
-              grid
-              grid-cols-1
-              gap-3
-
-              sm:grid-cols-2
-
-              lg:grid-cols-[minmax(150px,1fr)_minmax(150px,1fr)_minmax(170px,1fr)_minmax(150px,1fr)_auto_auto_auto_auto]
-              lg:items-end
-            "
-          >
+          <div className="sht-creator-fields">
             {/* EQUIPO */}
 
             <div>
@@ -2383,6 +2347,8 @@ export default function ShtCreator({
               </select>
             </div>
 
+          </div>
+          <div className="sht-creator-actions">
             {/* OCULTAR BAJAS */}
 
             <label
@@ -2508,6 +2474,8 @@ export default function ShtCreator({
           </div>
         </div>
 
+        {/* PANEL DE PLANTILLA */}
+        <div className="sht-creator-roster">
         {importStatus && (
           <div
             className={
@@ -2571,17 +2539,12 @@ export default function ShtCreator({
 
         {selectedTeam && (
           <div
-            className="
-              overflow-x-auto
-            "
+            className="sht-roster-scroll"
+            role="region"
+            aria-label="Plantilla de jugadores"
+            tabIndex={0}
           >
-            <table
-              className="
-                w-full
-                min-w-[940px]
-                border-collapse
-              "
-            >
+            <table className="sht-roster-table w-full border-collapse">
               <thead
                 className="
                   bg-[var(--mt-surface)]
@@ -3109,12 +3072,7 @@ export default function ShtCreator({
           PANEL DERECHO
       =================================================== */}
 
-      <div
-        className="
-          min-w-0
-          bg-[var(--mt-surface)]
-        "
-      >
+      <div className="sht-creator-side bg-[var(--mt-surface)]">
         {/* TABS */}
 
         <div
@@ -3370,6 +3328,7 @@ export default function ShtCreator({
               </div>
             )}
         </div>
+      </div>
       </div>
     </div>
   );

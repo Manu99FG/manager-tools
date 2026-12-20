@@ -1,0 +1,18 @@
+REVISIÓN 29 — Condiciones ESMS por posición o número
+Base: revisión 28.
+
+RED, YELLOW e INJURED aceptan tanto las posiciones ya admitidas
+como las referencias numéricas del 1 al 16 de la alineación.
+Ejemplos:
+SUB 6 12 GK IF RED 1
+SUB 6 12 GK IF RED GK
+CHANGEPOS 6 DF IF INJURED 2 MIN >= 63
+
+Se aplica al comprobador manual, la importación y la generación de
+alineaciones. No se convierte ni modifica el número al exportar.
+El selector distingue posiciones de números de jugadores.
+Los números fuera de 1–16 continúan rechazándose.
+La compatibilidad con el simulador externo depende de su versión;
+las pruebas comprueban el validador de Manager Tools, no el ejecutable ESMS.
+No se modifica la base de datos ni se incorpora SQL nuevo.
+Se conservan los cambios de las revisiones anteriores.

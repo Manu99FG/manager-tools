@@ -1,0 +1,17 @@
+REVISIÓN 28 — Creador de alineaciones adaptable
+Base: revisión 27.
+
+- Los controles (equipo, táctica, penaltis, agresividad y acciones) ocupan
+  el ancho disponible y se reorganizan sin quedar debajo del campo.
+- La plantilla y el panel de titulares/suplentes/cambios aparecen juntos
+  cuando caben. En espacios estrechos quedan uno debajo del otro.
+- Se conservan las diez columnas de la plantilla; el desplazamiento
+  horizontal, si es necesario, queda limitado a la tabla. Su encabezado
+  permanece visible al recorrer la lista.
+- Las opciones de cambios se adaptan al ancho del panel.
+- El césped sigue verde uniforme y no se reactiva el envío de alineaciones.
+- No se cambia el funcionamiento ESMS, los datos ni las competiciones.
+
+Instalación: sustituir los archivos del proyecto por los de R28 y desplegar
+en el mismo proyecto Vercel. No hay un SQL nuevo; se mantienen las
+migraciones previas, incluida la de la revisión 27.
